@@ -43,6 +43,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- DeepSource (`.deepsource.toml`), after comparing it with SonarQube Cloud and Codacy on a
+  pull request with deliberate defects: SonarQube Cloud stays, and Codacy was discarded too. The
+  comparison is in `docs/analysis/quality-tools.md`.
 - Option `CPPCHECK_ENABLED`: it had never run, and measured against clang-tidy, cppcheck 2.10 only
   suggested two `std::transform` loops.
 

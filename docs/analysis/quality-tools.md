@@ -19,9 +19,10 @@ The reference depends on the code:
 | Compiler warnings | MSVC `/W4`, gcc `-Wall -Wextra` and more | In use | See `cmake/cpp_warnings.cmake` |
 | AddressSanitizer, UndefinedBehaviorSanitizer | Dynamic analysis, in the tests | In use | ASan on Windows, ASan and UBSan on Linux |
 | cppcheck 2.10 | Static analysis | **Discarded** (2026-11) | Nothing relevant that clang-tidy misses |
-| DeepSource | External service, on every pull request | **On trial** (2026-11) | Nothing in the project's code; review it when `v0.7.0` is closed |
+| DeepSource | External service, on every pull request | **Discarded** (2026-12) | Nothing in the project's code; in the comparison it showed nothing on GitHub's pull requests, and doubled SonarQube Cloud in C++; see "Comparison of the services" |
 | CodeQL | Security, GitHub code scanning (default setup, Extended) | **In use** (2026-11) | Nothing in C++ or Python; two real findings in the workflows; it will also cover JavaScript |
-| SonarQube Cloud | External service, automatic analysis | **On trial** (2026-11) | Nothing in C++ or Python; four findings in the workflows that CodeQL missed. Compare with DeepSource when `v0.7.0` is closed |
+| SonarQube Cloud | External service, automatic analysis | **In use** (2026-12, after the comparison) | Nothing in C++ or Python; four findings in the workflows that CodeQL missed; no false positives; see "Comparison of the services" |
+| Codacy | External service, on every pull request | **Discarded** (2026-12) | The most findings in the probe, but 17 false positives on the real code; see "Comparison of the services" |
 | Semgrep (Community) | Pattern-based rules | **Discarded for now** (2026-11) | No C++ rules in the Community edition; review it with the first frontend that has JavaScript |
 | OpenSSF Scorecard | Repository security practices, a workflow | **In use** (2026-11) | Pinned dependencies and a security policy fixed; see its section |
 | MSVC Code Analysis, native rules | Static analysis, in the Visual Studio project | **In use** (it already ran, silently) | Nothing found; a finding fails the MSBuild job |
@@ -56,8 +57,9 @@ The reference depends on the code:
 
 ## DeepSource
 
-**On trial:** kept for now as a second opinion, although it finds nothing that clang-tidy misses.
-Review it when the `v0.7.0` milestone is closed.
+**Discarded** (2026-12), after the comparison with SonarQube Cloud and Codacy (see "Comparison of
+the services"): it showed nothing on GitHub's pull requests, didn't analyze workflows, and doubled
+SonarQube Cloud in C++. `.deepsource.toml` was removed. This section is what was measured before.
 
 - **Integration:** a GitHub app with access to the repository, and `.deepsource.toml` (the C++
   analyzer only). It analyzes every pull request and the default branch, and shows the result as a
@@ -77,8 +79,8 @@ Review it when the `v0.7.0` milestone is closed.
   `apps/` and `tests/`) it found nothing.**
 - **Cost:** none in the CI (it runs on DeepSource's side), and almost no maintenance. One more
   check on every pull request.
-- **To remove it:** delete `.deepsource.toml`; deactivate the repository in DeepSource's dashboard;
-  remove the repository from the app's access (GitHub > Settings > Applications > Installed GitHub
+- **How it was removed:** `.deepsource.toml` deleted; the repository deactivated in DeepSource's
+  dashboard; and the repository removed from the app's access (GitHub > Settings > Applications > Installed GitHub
   Apps > DeepSource > Configure), which is what stops the analysis of every pull request; and update
   the tables here, in `AGENTS.md` and in the README.
 
@@ -155,8 +157,8 @@ repository. Dependabot alerts were already on; the dependency graph was enabled 
 
 ## SonarQube Cloud
 
-**On trial:** kept until the `v0.7.0` milestone is closed, and then compared with DeepSource, which
-plays the same role and found nothing that SonarQube Cloud doesn't.
+**In use:** the only external analysis service, after the comparison with DeepSource and Codacy
+(see "Comparison of the services").
 
 - **Integration:** the organization `joset15` on sonarcloud.io, with the free plan for open source,
   and the project `joset15_CoffeeShop` with **automatic analysis**: no file, secret or CI job in the
@@ -403,3 +405,121 @@ summary.
       apply to namespaces.
 - **Cost:** a second or two after Doxygen, and no extra `pip install` in the CI: it goes in the
   same command as CMake and Ninja, so OpenSSF Scorecard's Pinned-Dependencies doesn't drop again.
+
+## Codacy
+
+**Discarded** (2026-12), after the comparison below. It was the one that found the most in the
+probe, but also the one with the most noise on the real code.
+
+- **Integration:** a GitHub app with access to the repository, and `.codacy.yml` (the legacy files
+  skipped, as pre-commit does), with its default tools. For C++ it runs cppcheck, Flawfinder,
+  Opengrep, Trivy and Lizard; clang-tidy only works by uploading its results from the CI, which
+  wasn't done: the build already fails on them. For Python it runs Bandit, Opengrep, Pylint and
+  Prospector. It also enabled tools that don't apply here (a C# analyzer, and it took the legacy
+  `CoffeeShop.pro` for Prolog). Its results can be read through its public API. It reports on
+  pull requests with a check and a comment, once its GitHub integrations are enabled in its
+  settings.
+- **Found:** see the comparison below. On the real code of `develop`: 17 findings, all labeled
+  "Security", **none real**:
+
+  | Finding | Tools | Count | Why it isn't a problem |
+  |---|---|---|---|
+  | `subprocess` "with user controlled data" or "without a static string", in `dev.py` | Opengrep, Bandit | 12 | `dev.py` runs its own commands, built from its own constants: no data comes from outside |
+  | `shell=True` in `dev.py` | Bandit, Opengrep | 2 | The call to `vcvars64.bat`, which needs the shell to set up Visual Studio's environment, with the path that `vswhere` returns |
+  | XML parsed with `xml.etree` (XXE) | Bandit, Opengrep | 2 | It reads the `cobertura.xml` that the project's own tools write. `defusedxml` would break the rule that `dev.py` uses only the standard library |
+  | "Hardcoded tokens" in `ci.yml` | Opengrep | 1 | The line `id-token: write`: the name of a permission |
+
+  It could be tuned rule by rule, but that is maintenance that the other services don't need.
+
+## Comparison of the services (#49)
+
+DeepSource and SonarQube Cloud were on trial until `v0.7.0`; Codacy was added to the comparison.
+**Decision (2026-12): keep SonarQube Cloud only**, next to the tools that are already in use
+(clang-tidy, CodeQL, OpenSSF Scorecard).
+
+**How it was measured:**
+
+- On the real code: none of them found anything real. SonarQube Cloud and DeepSource reported
+  nothing; Codacy reported 17 false positives (see its section).
+- As the code is clean, a **probe pull request with deliberate defects** (#55, never merged: closed,
+  and its branch deleted) gave something to find: 10 defects in C++, 9 in Python and 5 in a
+  workflow, each with an id. The workflow used `pull_request_target`, so it never ran (that
+  trigger runs the base branch's workflows). DeepSource had its Python analyzer enabled for the
+  test, as the others analyze Python. The tools already in use were measured too.
+
+**C++** (✅ found, ❌ not found):
+
+| Defect | clang-tidy | CodeQL | SonarQube Cloud | Codacy |
+|---|---|---|---|---|
+| C1 null pointer dereference | ✅ | ❌ | ✅ | ✅ cppcheck |
+| C2 uninitialized variable | ✅ | ❌ | ✅ | ✅ cppcheck |
+| C3 `strcpy` overflow | ✅ | ✅ | ✅ | ✅ cppcheck, Flawfinder |
+| C4 memory leak | ✅ | ❌ | ✅ | ✅ cppcheck |
+| C5 use after `std::move` | ✅ | ❌ | ❌ | ❌ |
+| C6 division by zero | ✅ | ❌ | ✅ | ✅ cppcheck |
+| C7 reference to a local variable | ✅ | ✅ | ✅ | ✅ cppcheck |
+| C8 `sprintf` into a fixed buffer | ✅ (generic rules) | ❌ | ✅ | ✅ Flawfinder |
+| C9 hard-coded password | ❌ | ❌ | ❌ | ❌ |
+| C10 duplicated code | ❌ | ❌ | not reported | ✅ (as a metric: 2 clones) |
+| **Total** | **8/10** | **2/10** | **8/10** | **9/10** |
+
+**Python:**
+
+| Defect | CodeQL | SonarQube Cloud | Codacy |
+|---|---|---|---|
+| P1 hard-coded password | ❌ | ❌ | ✅ Bandit, Prospector |
+| P2 command injection (`shell=True`) | ❌ | ❌ | ✅ Bandit, Opengrep |
+| P3 `eval` | ❌ | ❌ | ✅ Bandit, Opengrep, Pylint |
+| P4 `pickle.loads` | ❌ | ❌ | ✅ Bandit, Opengrep |
+| P5 MD5 for a password | ❌ | ✅ | ✅ Opengrep |
+| P6 bare `except:` | ❌ | ❌ | ✅ Bandit, Pylint |
+| P7 mutable default argument | ❌ | ❌ | ✅ Pylint |
+| P8 path traversal | ❌ | ❌ | ❌ |
+| P9 unused variable, `== None` | ❌ | ❌ | ✅ (the unused variable) |
+| **Total** | **0/9** | **1/9** | **8/9** |
+
+CodeQL and SonarQube Cloud only report a Python injection when they see data coming from outside
+(a request, a form): in standalone functions they report almost nothing, by design.
+
+**Workflows:**
+
+| Defect | CodeQL | OpenSSF Scorecard | SonarQube Cloud | Codacy |
+|---|---|---|---|---|
+| W1 `permissions: write-all` | ❌ | ✅ | ✅ | ❌ |
+| W2 action pinned by tag, not SHA | ❌ | ✅ | ❌ | ❌ |
+| W3 `pull_request_target` checking out the pull request | ✅ | ✅ | ✅ | ✅ |
+| W4 script injection of the pull request's title | ✅ | ✅ | ✅ | ✅ |
+| W5 `curl ... \| bash` | ❌ | ✅ | ✅ | ❌ |
+| **Total** | **2/5** | **5/5** | **4/5** | **2/5** |
+
+**DeepSource** reported 7 issues in C++ and 12 in Python (major and minor), but only shows them in
+its own web, where they can't be copied: GitHub only gets a status. So which defects it found is
+unknown, and it doesn't analyze workflows.
+
+**The services side by side:**
+
+| | SonarQube Cloud | DeepSource | Codacy |
+|---|---|---|---|
+| C++ | As clang-tidy (8/10) | 7 issues | 9/10, but clang-tidy already breaks the build on 8 |
+| Python | Weak (1/9) | 12 issues | The best (8/9) |
+| Workflows | Good (4/5) | Not analyzed | 2/5 |
+| False positives on the real code | None | None | 17 |
+| On the pull request | A summary comment and its quality gate | A status only | A comment and a check |
+| Setup | None (automatic analysis) | `.deepsource.toml` | `.codacy.yml`, plus tuning |
+| Future JavaScript (frontends) | Strong | An analyzer | Groups ESLint and others |
+
+**Decision:**
+
+- **SonarQube Cloud stays:** no false positives, no settings in the repository, a quality gate and
+  a badge, as good as clang-tidy in C++ and good in workflows, and strong in JavaScript for the
+  frontends. Its weak point is Python, which here is only `scripts/dev.py`.
+- **DeepSource is removed:** it shows nothing on GitHub's pull requests, doesn't analyze workflows,
+  and doubles SonarQube Cloud in C++.
+- **Codacy is removed:** too much noise with its defaults; tuning it would be upkeep that the other
+  services don't need.
+- In workflows, the tools already in use cover every defect of the probe: OpenSSF Scorecard (5/5)
+  and CodeQL.
+- In C++, no service adds much to clang-tidy, which breaks the build. Neither catches a hard-coded
+  password (C9); only Codacy reported the duplicated code (C10).
+- **Reconsider** Codacy (tuned) or DeepSource if the project's Python grows, e.g. with a Python
+  frontend or more scripts.
