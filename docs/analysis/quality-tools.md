@@ -31,6 +31,7 @@ The reference depends on the code:
 | Codecov | Coverage service, with badges | In use (2026-11) | Both systems' reports, one flag each; see "Scripts and CI" in `AGENTS.md` |
 | codespell 2.3.0 | Spelling, a pre-commit hook | **In use** (2026-11) | One misspelling, inside a name; it only finds those when names are split into words; see its section |
 | Doxygen 1.18 | Documentation of the public API, a CI job | **In use** (2026-12) | 60 warnings when they were enabled, all fixed; now they break the build; see its section |
+| Coverxygen 1.8.2 | Documentation coverage, a CI job | **In use** (2026-12) | 13 items that Doxygen didn't report, all fixed; below 100% it breaks the build; see its section |
 
 ## cppcheck 2.10
 
@@ -359,3 +360,46 @@ API is documented: its warnings break the build, as clang-tidy's findings do.
     graphs per file (they need a `@file` comment in each header) and no call graphs (they need
     `src/`).
 - **Cost:** about 15 seconds locally and a minute in the CI, without Conan or clang-tidy.
+
+## Coverxygen 1.8.2
+
+**In use**, in the CI's documentation job, through `python scripts/dev.py docs`. It measures the
+documentation coverage of the public API from Doxygen's XML: the README's badge, and the job
+summary.
+
+- **Integration:** a Python package, run as `python -m coverxygen` (it has no command, so pipx
+  can't install it). `dev.py` runs it after Doxygen and writes `doc-coverage.json` into the site,
+  which a shields.io endpoint badge reads from GitHub Pages. No other service is needed: Codecov
+  would have mixed it with the code coverage.
+- **How it was measured** (2026-12-03), public and protected items of `include/`:
+
+  | | Before | After |
+  |---|---|---|
+  | Classes | 47/47 | 47/47 |
+  | Functions | 129/135 | 135/135 |
+  | Namespaces | 0/7 | 7/7 |
+  | Structs, variables | 16/16 | 16/16 |
+  | **Total** | **93.2%** | **100% (205/205)** |
+
+  It found what Doxygen doesn't report: 5 defaulted constructors of the beverages, the deleted
+  one of `NewOrderReq`, and the 7 namespaces. Documenting the namespaces (in
+  `docs/doxygen/namespaces.dox`) uncovered one more: Doxygen only checks the members of a
+  documented namespace, and the `Ingredient` enum had no comment.
+- **Decisions:**
+  - Below 100%, `dev.py docs` fails and lists each item with its file and line, as Doxygen's
+    warnings do.
+  - Not counted:
+    - **enums:** Coverxygen 1.8.2 crashes on them (`'str' object has no attribute 'iter'`, its
+      [issue #37](https://github.com/psycofdj/coverxygen/issues/37), open since March 2026). The
+      older versions are only published as source, against the rule of wheels only. Doxygen checks
+      the enums anyway. Count them again (`enum`, `enumvalue`) with a fixed version;
+    - **files and macros:** the headers have no `@file` comment, and the macros are the include
+      guards, which aren't API;
+    - **`std`**, which Doxygen's STL support adds.
+  - Pitfalls when running it by hand:
+    - The XML paths start in `include/`, because `STRIP_FROM_PATH` removes the local folders, so
+      `--src-dir` is `include/`. With the repository's root, `--prefix` matched nothing (0 of 0).
+    - `--exclude` matches the whole path, so `std` needs `.*\[STL\]`. `--excludesymbols` doesn't
+      apply to namespaces.
+- **Cost:** a second or two after Doxygen, and no extra `pip install` in the CI: it goes in the
+  same command as CMake and Ninja, so OpenSSF Scorecard's Pinned-Dependencies doesn't drop again.

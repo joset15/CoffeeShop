@@ -159,7 +159,12 @@ layout. Of its `Infrastructure` folders only `UI` exists; others it lists (`Infr
   that folder to the user `PATH`; leave no older `doxygen.exe` earlier on `PATH`. On Linux, the
   official binary (`doxygen-1.18.x.linux.bin.tar.gz`), as the CI does. **Graphviz** (`dot`) is
   optional: without it the documentation has no diagrams. On Windows, its `bin` folder on `PATH`;
-  on Linux, `sudo apt install graphviz`. Open a new terminal after changing `PATH`.
+  on Linux, `sudo apt install graphviz`. Open a new terminal after changing `PATH`. **Coverxygen
+  1.8.2** measures the documentation coverage, and `dev.py docs` stops without it or with another
+  version. It has no command of its own (`dev.py` runs `python -m coverxygen`), so it goes in the
+  Python that runs `dev.py`: `python -m pip install --only-binary :all: "coverxygen==1.8.2"`. pipx
+  can't install it. On Linux, where the system's Python refuses `pip install` (Debian), run
+  `dev.py docs` from a virtual environment that has it.
 - The coverage (see "Testing > Coverage") needs OpenCppCoverage on Windows and gcovr on Linux. Install
   OpenCppCoverage with `winget install --id OpenCppCoverage.OpenCppCoverage --exact --version 0.9.9.0`.
   CMake also looks for it in `C:\Program Files\OpenCppCoverage`, so a terminal opened before the
@@ -490,7 +495,9 @@ cmake --workflow --preset "Linux GCC Coverage"       :: on Linux
 - Use Doxygen comments (`/// @brief`, `/// @param`, `/// @return`) on public APIs. Don't leave
   them empty: say what the function does, what it returns and when it fails. Every class,
   function and parameter in `include/` needs one, and every non-void function a `@return`: any
-  Doxygen warning breaks `dev.py docs` and the CI's documentation job (see "Documentation").
+  Doxygen warning breaks `dev.py docs` and the CI's documentation job (see "Documentation"). So
+  does anything else undocumented that Coverxygen finds, e.g. a defaulted or deleted constructor.
+  A namespace is documented in `docs/doxygen/namespaces.dox`, not in a header.
 - Don't keep commented-out code (git history has it). A `TODO:` comment says, in English, what is
   missing and why.
 - Use smart pointers, and prefer `std::unique_ptr` (`std::make_unique`): every object has one owner.
@@ -606,6 +613,7 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | Codecov | In use | The coverage of both systems, uploaded by the CI (see "Scripts and CI") |
 | codespell 2.3.0 | In use, a pre-commit hook | Spelling of comments, documentation and names; found one misspelling (see "Lint / pre-commit") |
 | Doxygen 1.18 | In use, the CI's documentation job | Undocumented public API, also a missing `@param` or `@return`; its warnings break the build. Reported 60, all fixed (see "Documentation") |
+| Coverxygen 1.8.2 | In use, the CI's documentation job | The documentation coverage of the public API, with its badge; below 100% it breaks the build. Found 13 items that Doxygen didn't report, all fixed (see "Documentation") |
 
 Update this table, the one in the README and the analysis together.
 
@@ -623,7 +631,7 @@ python scripts/dev.py test [--config Release] [--fresh]     :: configure, build 
 python scripts/dev.py build [--config Release] [--fresh]    :: configure and build
 python scripts/dev.py asan                                  :: tests with the sanitizers
 python scripts/dev.py coverage                              :: coverage, with a summary
-python scripts/dev.py docs                                  :: the API documentation (Doxygen)
+python scripts/dev.py docs                                  :: the API documentation and its coverage
 python scripts/dev.py msbuild [--config Debug]              :: CoffeeShop.vcxproj; both by default
 python scripts/dev.py all                                   :: everything the CI runs on this system
 ```
@@ -708,8 +716,12 @@ needs Doxygen: run it when the headers' comments change.
   API: no `src/`, tests or private members), with `docs/doxygen/mainpage.md` as its main page, and
   published at https://joset15.github.io/CoffeeShop/ after each merge into `develop`.
 - `python scripts/dev.py docs` (the `<system> Docs` workflow preset) writes it to
-  `build/<system> Docs/docs/html/index.html`. The preset has no tests and no clang-tidy, so it needs
-  neither Conan nor LLVM, only Doxygen 1.18 (see "Setup").
+  `build/<system> Docs/docs/html/index.html`, and measures its coverage. The preset has no tests and
+  no clang-tidy, so it needs neither Conan nor LLVM, only Doxygen 1.18 and Coverxygen 1.8.2 (see
+  "Setup").
+- The namespaces, one per layer, are documented in `docs/doxygen/namespaces.dox`, an input of
+  Doxygen. Doxygen only checks the members of a documented namespace: before they were, the
+  `Ingredient` enum had no comment and nothing reported it.
 - `cmake/doxygen.cmake` sets only what differs from the defaults of Doxygen and of CMake's
   `doxygen_add_docs()`; the full Doxyfile is written in the build folder
   (`Doxyfile.doc_doxygen`). It warns about anything undocumented, also a missing `@param` or
@@ -719,10 +731,24 @@ needs Doxygen: run it when the headers' comments change.
 - With Graphviz, it draws UML class diagrams (`UML_LOOK`: inheritance, collaboration, the class
   hierarchy) and the dependencies between the folders. Headers have no `@file` comment, so there
   are no pages, nor include graphs, per file; call graphs are off, since `src/` isn't published.
+- **Documentation coverage** (Coverxygen, from Doxygen's XML, which isn't published): the public
+  and protected classes, structs, functions, variables, typedefs and namespaces of `include/`
+  (`DOC_COVERAGE_KINDS` in `dev.py`). It must be 100%: below it, `dev.py docs` fails and lists each
+  undocumented item with its file and line. It sees what Doxygen doesn't report, such as a
+  defaulted constructor. Left out:
+  - enums: Coverxygen 1.8.2 crashes on them (its issue #37); Doxygen checks them anyway. Count
+    them again (`enum`, `enumvalue`) with a fixed version;
+  - files and macros: the headers have no `@file` comment, and the include guards aren't API;
+  - `std`, which Doxygen's STL support adds.
+
+  The XML paths start in `include/` (`STRIP_FROM_PATH`), so Coverxygen's source folder is
+  `include/`. The result goes to the job summary, and to `doc-coverage.json` in the site: the
+  README's badge (a shields.io endpoint) reads it from GitHub Pages, so it changes after a merge.
 - To move to another Doxygen version, change it everywhere at once: `DOXYGEN_REQUIRED_VERSION` in
   `cmake/doxygen.cmake`, `DOXYGEN_VERSION` and `DOXYGEN_SHA256` in `ci.yml` (the SHA256 is in the
   release's assets on GitHub), and the local installs. Generate the documentation with the new
-  version first: its warnings may change.
+  version first: its warnings may change. For Coverxygen: `COVERXYGEN_VERSION` in `dev.py`, the
+  `pip install` in `ci.yml`, and the local installs.
 
 ## Git / PR guidelines
 

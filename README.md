@@ -39,6 +39,7 @@ The API documentation, generated with Doxygen: https://joset15.github.io/CoffeeS
 | Lizard | Tried and discarded: low complexity; clang-tidy limits it instead |
 | codespell (a pre-commit hook) | In use: the spelling of comments, documentation and names |
 | Doxygen | In use: any undocumented public API breaks the CI's documentation job |
+| Coverxygen | In use: the documentation coverage of the public API, in the badge above |
 
 How each one was measured, and why it was kept or discarded:
 [docs/analysis/quality-tools.md](./docs/analysis/quality-tools.md).

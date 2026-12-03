@@ -249,15 +249,20 @@ DOC_COVERAGE_KINDS = "class,struct,union,function,variable,typedef,namespace"
 
 
 def check_coverxygen():
-    """Stops if Coverxygen isn't installed with the project's version."""
+    """Stops if Coverxygen isn't installed, with the project's version, in the Python that runs
+    this script: it has no command of its own, so it runs as `python -m coverxygen`."""
     try:
         version = metadata.version("coverxygen")
     except metadata.PackageNotFoundError:
         version = None
     if version != COVERXYGEN_VERSION:
         found = f"version {version} is installed" if version else "it isn't installed"
-        raise DevError(f"Coverxygen {COVERXYGEN_VERSION} is needed, but {found}. Install it with:\n"
-                       f'  python -m pip install --only-binary :all: "coverxygen=={COVERXYGEN_VERSION}"')
+        raise DevError(f"Coverxygen {COVERXYGEN_VERSION} is needed in {sys.executable}, but {found}. "
+                       "Install it with:\n"
+                       f'  "{sys.executable}" -m pip install --only-binary :all: '
+                       f'"coverxygen=={COVERXYGEN_VERSION}"\n'
+                       "On Linux, where the system's Python may refuse pip, run dev.py from a virtual "
+                       "environment that has it.")
 
 
 def print_doc_coverage_summary(docs_dir, env):
