@@ -41,6 +41,8 @@ set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 set(DOXYGEN_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/docs)
 set(DOXYGEN_GENERATE_TREEVIEW YES)
 set(DOXYGEN_DOT_IMAGE_FORMAT svg)
+# Class diagrams as in UML, with their attributes and methods: they show the patterns.
+set(DOXYGEN_UML_LOOK YES)
 
 doxygen_add_docs(
   doc_doxygen

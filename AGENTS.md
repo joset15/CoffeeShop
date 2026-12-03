@@ -81,7 +81,8 @@ Names in descriptions come from `inline constexpr std::string_view` constants ne
 
 The tools are CMake 3.x (≥3.25; the presets file uses format v9, which needs ≥3.30), Ninja, MSVC (Visual
 Studio 2022) on Windows and gcc (12 or later) on Linux, Conan **1.x** (GoogleTest 1.14.0), clang-tidy and
-clang-format from **LLVM 23**, and pre-commit. `docs/README_development.md` shows the target folder
+clang-format from **LLVM 23**, Doxygen **1.18** (with Graphviz for its diagrams), and pre-commit.
+`docs/README_development.md` shows the target folder
 layout. Of its `Infrastructure` folders only `UI` exists; others it lists (`Infrastructure/DB`,
 `libs`, ...) don't exist yet.
 
@@ -151,7 +152,14 @@ layout. Of its `Infrastructure` folders only `UI` exists; others it lists (`Infr
   `/Zi`; the linker still produces `.pdb` files. Check it with `ccache -s` (a second clean build
   should be all hits). clang-tidy still runs on every compile and is not cached. The VS solution
   (`CoffeeShop.sln`) is separate and keeps `/Zi`.
-- Doxygen is needed only when `BUILD_DOC=ON`.
+- **Doxygen 1.18** is needed only for the documentation (`BUILD_DOC=ON`, `python scripts/dev.py docs`),
+  and the build stops if it finds another version: each version reports different warnings (1.10
+  reported 73 where 1.18 reported 60), and they break the build. On Windows, unzip the official
+  binary (`doxygen-1.18.x.windows.x64.bin.zip`, which brings `libclang.dll`) into a folder and add
+  that folder to the user `PATH`; leave no older `doxygen.exe` earlier on `PATH`. On Linux, the
+  official binary (`doxygen-1.18.x.linux.bin.tar.gz`), as the CI does. **Graphviz** (`dot`) is
+  optional: without it the documentation has no diagrams. On Windows, its `bin` folder on `PATH`;
+  on Linux, `sudo apt install graphviz`. Open a new terminal after changing `PATH`.
 - The coverage (see "Testing > Coverage") needs OpenCppCoverage on Windows and gcovr on Linux. Install
   OpenCppCoverage with `winget install --id OpenCppCoverage.OpenCppCoverage --exact --version 0.9.9.0`.
   CMake also looks for it in `C:\Program Files\OpenCppCoverage`, so a terminal opened before the
@@ -175,9 +183,10 @@ cmake --workflow --preset "Linux GCC Debug"  # binary dir: build/Linux GCC Debug
   Windows), libs in `.../lib`.
 - The presets are `Windows x64 Debug`, `Windows x64 Release` and `Windows x64 Debug ASan`,
   `Linux GCC Debug`, `Linux GCC Release` and `Linux GCC Debug Sanitizers` (ASan and UBSan; the
-  sanitizer presets are without clang-tidy, which the Debug preset already runs), and one
-  `Coverage` preset per system (see "Testing > Coverage"). Each has configure, build, test (not
-  the coverage ones) and workflow presets, in `build/<preset>`. The configure, build and test presets
+  sanitizer presets are without clang-tidy, which the Debug preset already runs), one
+  `Coverage` preset per system (see "Testing > Coverage"), and one `Docs` preset per system (see
+  "Documentation"). Each has configure, build, test (not the coverage and docs ones) and workflow
+  presets, in `build/<preset>`. The configure, build and test presets
   only appear on their own system (`condition` on `hostSystemName`); workflow presets can't have a
   condition, so CMake refuses those of the other system. Release needs its own `conan install` with
   `-s build_type=Release`; `dev.py` runs it when the package is missing.
@@ -201,7 +210,7 @@ CMake options (top-level `CMakeLists.txt`):
 | `BUILD_USING_PCH` | OFF | Precompiled headers. Can't be combined with `CLANG_TIDY_ENABLED` (configure stops with an error) |
 | `ASAN_ENABLED` | OFF | AddressSanitizer (with LeakSanitizer on Linux). **MSVC:** `/fsanitize=address` in Debug. GoogleTest comes from Conan without ASan, so it also defines `_DISABLE_VECTOR_ANNOTATION` and `_DISABLE_STRING_ANNOTATION`: without them, the tests stop with a false `container-overflow`. That check is lost; the others still run. The executables need the ASan DLL, which the x64 developer environment has on `PATH`. **gcc:** `-fsanitize=address` on every target, with `-fno-omit-frame-pointer`; no macros are needed, because libstdc++ doesn't annotate its containers by default |
 | `UBSAN_ENABLED` | OFF | UndefinedBehaviorSanitizer, gcc and clang only (MSVC has none: it warns and ignores it). `-fsanitize=undefined` with `-fno-sanitize-recover=all`: by default UBSan only prints the error, and the test still passes. The `Linux GCC Debug Sanitizers` test preset sets `UBSAN_OPTIONS=print_stacktrace=1` |
-| `BUILD_DOC` | OFF | Doxygen target `doc_doxygen` from `docs/doxygen/Doxyfile.in` |
+| `BUILD_DOC` | OFF | Adds the `doc_doxygen` target (`cmake/doxygen.cmake`), not built by default. Needs Doxygen 1.18 (see "Setup"). Set by the `Docs` presets |
 | `COVERAGE_ENABLED` | OFF | Adds the `coverage` target (`cmake/coverage.cmake`), with MSVC (OpenCppCoverage) and gcc (`--coverage` on every target, and gcovr). Needs `TESTS` and `ITESTS`. Set by the `Coverage` presets |
 
 ### Visual Studio project (MSBuild)
@@ -479,7 +488,9 @@ cmake --workflow --preset "Linux GCC Coverage"       :: on Linux
     `InterfaceAdapters/`, `Infrastructure/` (one block per layer, so a dependency on an outer
     layer stands out), test helpers from `tests/Common`, GoogleTest, then standard/system headers.
 - Use Doxygen comments (`/// @brief`, `/// @param`, `/// @return`) on public APIs. Don't leave
-  them empty: say what the function does, what it returns and when it fails.
+  them empty: say what the function does, what it returns and when it fails. Every class,
+  function and parameter in `include/` needs one, and every non-void function a `@return`: any
+  Doxygen warning breaks `dev.py docs` and the CI's documentation job (see "Documentation").
 - Don't keep commented-out code (git history has it). A `TODO:` comment says, in English, what is
   missing and why.
 - Use smart pointers, and prefer `std::unique_ptr` (`std::make_unique`): every object has one owner.
@@ -594,6 +605,7 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | Dependency graph, Dependabot alerts | In use | Sees the workflows' actions and the legacy `tests/packages.config`, not Conan; more useful with JavaScript dependencies |
 | Codecov | In use | The coverage of both systems, uploaded by the CI (see "Scripts and CI") |
 | codespell 2.3.0 | In use, a pre-commit hook | Spelling of comments, documentation and names; found one misspelling (see "Lint / pre-commit") |
+| Doxygen 1.18 | In use, the CI's documentation job | Undocumented public API, also a missing `@param` or `@return`; its warnings break the build. Reported 60, all fixed (see "Documentation") |
 
 Update this table, the one in the README and the analysis together.
 
@@ -611,13 +623,15 @@ python scripts/dev.py test [--config Release] [--fresh]     :: configure, build 
 python scripts/dev.py build [--config Release] [--fresh]    :: configure and build
 python scripts/dev.py asan                                  :: tests with the sanitizers
 python scripts/dev.py coverage                              :: coverage, with a summary
+python scripts/dev.py docs                                  :: the API documentation (Doxygen)
 python scripts/dev.py msbuild [--config Debug]              :: CoffeeShop.vcxproj; both by default
 python scripts/dev.py all                                   :: everything the CI runs on this system
 ```
 
 `asan` runs AddressSanitizer on Windows, and AddressSanitizer and UndefinedBehaviorSanitizer on
 Linux. `msbuild` only exists on Windows; on Linux it stops with a message. `all` runs the tests, the
-sanitizers and the coverage on both systems, and MSBuild on Windows.
+sanitizers and the coverage on both systems, and MSBuild on Windows. It doesn't run `docs`, which
+needs Doxygen: run it when the headers' comments change.
 
 `.github/workflows/ci.yml` calls those commands, with the setup in
 `.github/actions/setup-windows` and `.github/actions/setup-linux`:
@@ -628,6 +642,8 @@ sanitizers and the coverage on both systems, and MSBuild on Windows.
 | Tests with AddressSanitizer | `windows-2022` | `dev.py asan` | 2 to 7 min |
 | Visual Studio project (MSBuild) | `windows-2022` | `dev.py msbuild` | 3.5 to 5 min |
 | Linux tests, sanitizers and coverage (gcc, clang-tidy) | `ubuntu-24.04` (gcc 13) | `dev.py test`, `dev.py asan`, `dev.py coverage` | 4 to 5 min |
+| Documentation (Doxygen) | `ubuntu-24.04` | `dev.py docs` | 1 min |
+| Publish the documentation (GitHub Pages) | `ubuntu-24.04` | Only on `develop`, after the documentation job | 0.5 min |
 | pre-commit | `ubuntu-latest` | `pre-commit run --all-files` | 0.5 min |
 
 - It runs on pull requests to `develop` and `main`, on every merge into `develop`, and by hand from
@@ -680,6 +696,33 @@ sanitizers and the coverage on both systems, and MSBuild on Windows.
   requests and weekly (see "Static analysis and quality tools"). CodeQL and SonarQube Cloud run on
   GitHub's and SonarQube Cloud's side, without files in the repository.
 - Every action, also GitHub's own, is pinned by commit SHA with its version in a comment.
+- The documentation job installs Doxygen from its official binary, checked against its SHA256
+  (`DOXYGEN_VERSION` and `DOXYGEN_SHA256` in `ci.yml`), and Graphviz from Ubuntu. The publishing
+  job is the only one with write permissions (`pages: write`, `id-token: write`); it deploys to the
+  `github-pages` environment, which only accepts the default branch (`develop`). In the repository's
+  settings, Pages has "GitHub Actions" as its source.
+
+## Documentation
+
+- The API documentation is generated by Doxygen from the comments in `include/` (only the public
+  API: no `src/`, tests or private members), with `docs/doxygen/mainpage.md` as its main page, and
+  published at https://joset15.github.io/CoffeeShop/ after each merge into `develop`.
+- `python scripts/dev.py docs` (the `<system> Docs` workflow preset) writes it to
+  `build/<system> Docs/docs/html/index.html`. The preset has no tests and no clang-tidy, so it needs
+  neither Conan nor LLVM, only Doxygen 1.18 (see "Setup").
+- `cmake/doxygen.cmake` sets only what differs from the defaults of Doxygen and of CMake's
+  `doxygen_add_docs()`; the full Doxyfile is written in the build folder
+  (`Doxyfile.doc_doxygen`). It warns about anything undocumented, also a missing `@param` or
+  `@return`, and any warning fails the target (`WARN_AS_ERROR = FAIL_ON_WARNINGS`), after
+  printing all of them. A deliberate missing `@return` must make it fail: try it after changing the
+  settings.
+- With Graphviz, it draws UML class diagrams (`UML_LOOK`: inheritance, collaboration, the class
+  hierarchy) and the dependencies between the folders. Headers have no `@file` comment, so there
+  are no pages, nor include graphs, per file; call graphs are off, since `src/` isn't published.
+- To move to another Doxygen version, change it everywhere at once: `DOXYGEN_REQUIRED_VERSION` in
+  `cmake/doxygen.cmake`, `DOXYGEN_VERSION` and `DOXYGEN_SHA256` in `ci.yml` (the SHA256 is in the
+  release's assets on GitHub), and the local installs. Generate the documentation with the new
+  version first: its warnings may change.
 
 ## Git / PR guidelines
 
