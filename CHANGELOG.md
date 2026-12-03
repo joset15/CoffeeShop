@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   discarded.
 - codespell, as a pre-commit hook: the spelling of comments, documentation and names, also in the
   CI. Its settings in `.codespellrc`, and valid words in `.codespell-ignore-words.txt`.
+- Architecture tests (`Architecture.LayerIncludes`, `Architecture.LayerLinks`): the Clean
+  Architecture dependency rule, checked on the includes and on the libraries' links.
 
 ### Changed
 

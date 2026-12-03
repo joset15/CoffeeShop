@@ -173,6 +173,7 @@ if(TESTS)
 
   add_subdirectory(tests/UnitTests)
   add_dependencies(UnitTests AllLayers)
+  add_subdirectory(tests/Architecture) # The dependency rule between the layers.
 endif()
 
 if(ITESTS)
