@@ -142,16 +142,18 @@ jobs:
         with:
           python-version: "3.12"
       # The "Linux GCC Docs" preset needs neither Conan nor clang-tidy (see CMakePresets.json).
-      - name: Install CMake, Ninja, Doxygen and Graphviz
+      - name: Install CMake, Ninja, Coverxygen, Doxygen and Graphviz
         env:
           # The same version as on the developers' machines (cmake/doxygen.cmake): the official
           # binary, checked against the SHA256 that GitHub publishes for it.
           DOXYGEN_VERSION: "1.18.0"
           DOXYGEN_SHA256: 14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90
         run: |
-          # Exact versions, from wheels only (SonarQube Cloud: githubactions:S8544, S8541).
+          # Exact versions, from wheels only (SonarQube Cloud: githubactions:S8544, S8541), in one
+          # command. Coverxygen measures the documentation coverage, with the version that
+          # scripts/dev.py requires.
           python -m pip install --disable-pip-version-check --only-binary :all: "cmake==3.31.10" \
-            "ninja==1.13.2"
+            "ninja==1.13.2" "coverxygen==1.8.2"
           archive="$RUNNER_TEMP/doxygen.tar.gz"
           # HTTPS only, also in the redirects that -L follows (SonarQube Cloud: githubactions:S6506).
           curl --proto '=https' --tlsv1.2 -fsSL -o "$archive" \
