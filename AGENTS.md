@@ -601,10 +601,11 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | Compiler warnings | In use | `cmake/cpp_warnings.cmake` |
 | ASan, UBSan | In use, in the tests | ASan on Windows, ASan and UBSan on Linux (`dev.py asan`) |
 | cppcheck 2.10 | Discarded | Only two style suggestions that clang-tidy doesn't make; the `CPPCHECK_ENABLED` option was removed |
-| DeepSource | On trial, on every pull request | Found nothing in the project's code, only in two legacy files; kept as a second opinion until `v0.7.0` is closed. `.deepsource.toml` skips the legacy files, as pre-commit does, and its default branch (in DeepSource's settings) is `develop` |
+| DeepSource | Discarded | Found nothing in the project's code; compared with SonarQube Cloud and Codacy (`docs/analysis/quality-tools.md`), it showed nothing on GitHub's pull requests and doubled SonarQube Cloud in C++. Removed: `.deepsource.toml` and the app |
 | CodeQL | In use: GitHub's default setup, Extended suite | No alerts in C++ or Python; found two unpinned third-party actions in the workflows. Covers future JavaScript too |
 | Semgrep (Community) | Discarded for now | No C++ rules in its free edition; review it with the first frontend that has JavaScript |
-| SonarQube Cloud | On trial, automatic analysis | Nothing in C++ or Python; found how the workflows install tools with pip (exact versions, wheels only). Compare with DeepSource when `v0.7.0` is closed |
+| SonarQube Cloud | In use, automatic analysis | Nothing in C++ or Python; found how the workflows install tools with pip (exact versions, wheels only). Kept after comparing it with DeepSource and Codacy: no false positives, no settings in the repository |
+| Codacy | Discarded | The most findings in a probe with deliberate defects, but 17 false positives on the real code; compared in `docs/analysis/quality-tools.md` |
 | OpenSSF Scorecard | In use, `.github/workflows/scorecard.yml` | Scores the repository's practices; it asked to pin every action by SHA and for a security policy (`SECURITY.md`) |
 | MSVC Code Analysis, native rules | In use, in the Visual Studio project | Nothing found; it already ran in Debug (`RunCodeAnalysis`), and a finding fails the MSBuild job (see "Visual Studio project") |
 | MSVC C++ Core Check | Discarded | 397 warnings, none a real bug: GoogleTest's macros, `noexcept` suggestions and GSL rules |

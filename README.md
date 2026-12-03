@@ -27,12 +27,13 @@ The API documentation, generated with Doxygen: https://joset15.github.io/CoffeeS
 | Compiler warnings (MSVC and gcc) | In use |
 | AddressSanitizer and UndefinedBehaviorSanitizer, in the tests | In use |
 | cppcheck 2.10 | Tried and discarded: nothing relevant that clang-tidy misses |
-| DeepSource | On trial: nothing found in the project's code so far |
+| DeepSource | Tried and discarded: it doubled SonarQube Cloud in C++ and showed nothing on GitHub's pull requests |
 | Codecov | In use: the coverage of both systems, in the badges above |
 | CodeQL (GitHub code scanning, default setup with the Extended suite) | In use: C++, Python and the GitHub Actions workflows |
 | Dependency graph and Dependabot alerts | In use: the workflows' actions (GitHub doesn't read Conan's files) |
 | Semgrep (Community) | Discarded for now: no C++ rules; to review with the JavaScript frontends |
-| SonarQube Cloud (automatic analysis) | On trial: nothing in C++ or Python; findings in the workflows, fixed |
+| SonarQube Cloud (automatic analysis) | In use: no false positives; findings in the workflows, fixed |
+| Codacy | Tried and discarded: it found the most in a probe, but with many false positives on the real code |
 | OpenSSF Scorecard | In use: the repository's security practices, in the badge above |
 | MSVC Code Analysis (native rules, in the Visual Studio project) | In use: nothing found so far |
 | MSVC C++ Core Check | Tried and discarded: no real bug, mostly noise from GoogleTest's macros |
