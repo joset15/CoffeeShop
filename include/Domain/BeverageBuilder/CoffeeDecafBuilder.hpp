@@ -9,7 +9,11 @@ namespace coffee_shop::domain
 class CoffeeDecafBuilder : public CoffeeBuilder
 {
 public:
-  /// @brief The constructor.
+  /// @brief Starts building a decaf coffee.
+  /// @param beverageFactory Creates the base decaf coffee (not owned; must
+  /// outlive the builder).
+  /// @param ingredientFactory Creates the ingredients (not owned; must outlive
+  /// the builder).
   CoffeeDecafBuilder(IBeverageFactory &beverageFactory,
                      IIngredientFactory &ingredientFactory)
       : CoffeeBuilder(beverageFactory, ingredientFactory)

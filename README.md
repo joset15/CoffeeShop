@@ -16,6 +16,8 @@ Management of drink orders.
 
 Documents for the [developers](./docs/README_development.md).
 
+The API documentation, generated with Doxygen: https://joset15.github.io/CoffeeShop/.
+
 ## Quality tools
 
 | Tool | Status |
@@ -35,6 +37,7 @@ Documents for the [developers](./docs/README_development.md).
 | MSVC C++ Core Check | Tried and discarded: no real bug, mostly noise from GoogleTest's macros |
 | Lizard | Tried and discarded: low complexity; clang-tidy limits it instead |
 | codespell (a pre-commit hook) | In use: the spelling of comments, documentation and names |
+| Doxygen | In use: any undocumented public API breaks the CI's documentation job |
 
 How each one was measured, and why it was kept or discarded:
 [docs/analysis/quality-tools.md](./docs/analysis/quality-tools.md).

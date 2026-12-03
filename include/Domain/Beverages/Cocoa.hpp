@@ -11,6 +11,7 @@ namespace coffee_shop::domain
 /// @brief The name of this beverage in descriptions.
 inline constexpr std::string_view CocoaName = "Cocoa";
 
+/// @brief A cocoa, the base of the cocoa orders.
 class Cocoa : public IBeverage
 {
 public:

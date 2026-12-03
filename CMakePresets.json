@@ -81,6 +81,18 @@
       }
     },
     {
+      "name": "Windows x64 Docs",
+      "displayName": "Windows x64 Docs",
+      "description": "The API documentation with Doxygen (target doc_doxygen), in its own folder. Without the tests and clang-tidy, so it needs neither Conan nor LLVM",
+      "inherits": "windows-base",
+      "cacheVariables": {
+        "BUILD_DOC": "ON",
+        "TESTS": "OFF",
+        "ITESTS": "OFF",
+        "CLANG_TIDY_ENABLED": "OFF"
+      }
+    },
+    {
       "name": "linux-base",
       "hidden": true,
       "description": "Settings shared by the Linux presets: gcc and Ninja",
@@ -147,6 +159,18 @@
         "COVERAGE_ENABLED": "ON",
         "CLANG_TIDY_ENABLED": "OFF"
       }
+    },
+    {
+      "name": "Linux GCC Docs",
+      "displayName": "Linux GCC Docs",
+      "description": "The API documentation with Doxygen (target doc_doxygen), in its own folder. Without the tests and clang-tidy, so it needs neither Conan nor LLVM",
+      "inherits": "linux-base",
+      "cacheVariables": {
+        "BUILD_DOC": "ON",
+        "TESTS": "OFF",
+        "ITESTS": "OFF",
+        "CLANG_TIDY_ENABLED": "OFF"
+      }
     }
   ],
   "buildPresets": [
@@ -192,6 +216,14 @@
       ]
     },
     {
+      "name": "Windows x64 Docs",
+      "inherits": "windows-build",
+      "configurePreset": "Windows x64 Docs",
+      "targets": [
+        "doc_doxygen"
+      ]
+    },
+    {
       "name": "Linux GCC Debug",
       "inherits": "linux-build",
       "configurePreset": "Linux GCC Debug"
@@ -212,6 +244,14 @@
       "configurePreset": "Linux GCC Coverage",
       "targets": [
         "coverage"
+      ]
+    },
+    {
+      "name": "Linux GCC Docs",
+      "inherits": "linux-build",
+      "configurePreset": "Linux GCC Docs",
+      "targets": [
+        "doc_doxygen"
       ]
     }
   ],
@@ -347,6 +387,20 @@
       ]
     },
     {
+      "name": "Windows x64 Docs",
+      "description": "Configure, then build the doc_doxygen target, which writes docs/html",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "Windows x64 Docs"
+        },
+        {
+          "type": "build",
+          "name": "Windows x64 Docs"
+        }
+      ]
+    },
+    {
       "name": "Linux GCC Debug",
       "description": "Configure, build and test in one command",
       "steps": [
@@ -411,6 +465,20 @@
         {
           "type": "build",
           "name": "Linux GCC Coverage"
+        }
+      ]
+    },
+    {
+      "name": "Linux GCC Docs",
+      "description": "Configure, then build the doc_doxygen target, which writes docs/html",
+      "steps": [
+        {
+          "type": "configure",
+          "name": "Linux GCC Docs"
+        },
+        {
+          "type": "build",
+          "name": "Linux GCC Docs"
         }
       ]
     }

@@ -1,4 +1,5 @@
-"""Usual tasks of the CoffeeShop project: build, tests, AddressSanitizer, coverage and MSBuild.
+"""Usual tasks of the CoffeeShop project: build, tests, AddressSanitizer, coverage, documentation
+and MSBuild.
 
 Run it from any folder and any terminal. On Windows it sets up the x64 Visual Studio environment
 by itself (no "x64 Native Tools" prompt needed); on Linux it uses gcc. It runs `conan install`
@@ -222,6 +223,17 @@ def print_coverage_summary(coverage_dir):
             file.write(f"| **{percent:.1f}%** | {covered} | {valid} |\n")
 
 
+def command_docs(args, env):
+    """Generates the API documentation with Doxygen (the "<system> Docs" workflow preset).
+
+    Without the tests, so it needs neither Conan nor clang-tidy. Doxygen's warnings are printed.
+    """
+    preset = "Windows x64 Docs" if is_windows() else "Linux GCC Docs"
+    fresh = ["--fresh"] if args.fresh else []
+    run(["cmake", "--workflow", "--preset", preset, *fresh], env)
+    print(f"\nDocumentation: {BUILD_DIR / preset / 'docs' / 'html' / 'index.html'}")
+
+
 def command_msbuild(args, env):
     """Rebuilds the Visual Studio project CoffeeShop.vcxproj (warnings are errors)."""
     windows_only("msbuild")
@@ -247,6 +259,7 @@ COMMANDS = {
     "test": command_test,
     "asan": command_asan,
     "coverage": command_coverage,
+    "docs": command_docs,
     "msbuild": command_msbuild,
     "all": command_all,
 }
@@ -304,6 +317,8 @@ def make_parser():
         "UndefinedBehaviorSanitizer", config=False)
     add("coverage", "measure the tests' line coverage (Debug; OpenCppCoverage on Windows, gcovr\n"
         "on Linux)", config=False)
+    add("docs", "generate the API documentation with Doxygen (build/<system> Docs/docs/html)",
+        config=False)
     add("msbuild", "rebuild CoffeeShop.vcxproj with MSBuild, warnings as errors (Windows only)",
         config_default=None)
     add("all", "as the CI: tests, sanitizers and coverage, and on Windows MSBuild Debug and\n"

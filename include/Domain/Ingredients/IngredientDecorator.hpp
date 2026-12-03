@@ -11,6 +11,9 @@
 
 namespace coffee_shop::domain
 {
+/// @brief The base class of the ingredients (Decorator pattern): an
+/// ingredient is a beverage that wraps another one, and adds its own name to
+/// the description.
 class IngredientDecorator : public IBeverage
 {
 public:
@@ -28,6 +31,7 @@ public:
 
 protected:
   /// @brief The beverage this decorator wraps.
+  /// @return The decorated beverage, owned by this decorator.
   [[nodiscard]] const IBeverage &getDecoratedBeverage() const
   {
     return *m_Beverage;

@@ -9,7 +9,11 @@ namespace coffee_shop::domain
 class CoffeeLatteBuilder : public CoffeeBuilder
 {
 public:
-  /// @brief The constructor.
+  /// @brief Starts building a coffee latte.
+  /// @param beverageFactory Creates the base latte (not owned; must outlive
+  /// the builder).
+  /// @param ingredientFactory Creates the ingredients (not owned; must outlive
+  /// the builder).
   CoffeeLatteBuilder(IBeverageFactory &beverageFactory,
                      IIngredientFactory &ingredientFactory)
       : CoffeeBuilder(beverageFactory, ingredientFactory)
@@ -21,6 +25,7 @@ public:
   void reset() override { resetImpl(); }
 
   /// @brief A latte already has milk, so no milk (of any kind) can be added.
+  /// @param typeOfMilk Ignored.
   /// @return Always false.
   bool addMilk([[maybe_unused]] Ingredient typeOfMilk) override
   {

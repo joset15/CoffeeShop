@@ -7,6 +7,7 @@
 # - A new push to the same pull request cancels the run that is still going.
 # - Every action is pinned by commit SHA, with its version in a comment (OpenSSF Scorecard,
 #   CodeQL): a moved tag can't change what runs. Dependabot updates them.
+# - The API documentation is generated on every run, and published on GitHub Pages from develop.
 name: CI
 
 on:
@@ -129,6 +130,64 @@ jobs:
           path: build/Linux GCC Coverage/coverage/html
           retention-days: 14
           if-no-files-found: ignore
+
+  docs:
+    name: Documentation (Doxygen)
+    # Also in drafts: it takes about a minute, and any Doxygen warning fails it (as clang-tidy).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # The "Linux GCC Docs" preset needs neither Conan nor clang-tidy (see CMakePresets.json).
+      - name: Install CMake, Ninja, Doxygen and Graphviz
+        env:
+          # The same version as on the developers' machines (cmake/doxygen.cmake): the official
+          # binary, checked against the SHA256 that GitHub publishes for it.
+          DOXYGEN_VERSION: "1.18.0"
+          DOXYGEN_SHA256: 14fa81bdc34171edb5f1f02b1d60e74802f0439b77fa44e592565d517d72df90
+        run: |
+          # Exact versions, from wheels only (SonarQube Cloud: githubactions:S8544, S8541).
+          python -m pip install --disable-pip-version-check --only-binary :all: "cmake==3.31.10" \
+            "ninja==1.13.2"
+          archive="$RUNNER_TEMP/doxygen.tar.gz"
+          # HTTPS only, also in the redirects that -L follows (SonarQube Cloud: githubactions:S6506).
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$archive" \
+            "https://github.com/doxygen/doxygen/releases/download/Release_${DOXYGEN_VERSION//./_}/doxygen-${DOXYGEN_VERSION}.linux.bin.tar.gz"
+          echo "$DOXYGEN_SHA256  $archive" | sha256sum --check --strict
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/doxygen-$DOXYGEN_VERSION/bin" >> "$GITHUB_PATH"
+          # Graphviz, for the diagrams: Ubuntu's version (its output doesn't change the warnings).
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq graphviz
+      - name: Generate the documentation
+        run: python scripts/dev.py docs
+      - name: Upload the site for GitHub Pages
+        if: ${{ github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/Linux GCC Docs/docs/html
+
+  pages:
+    name: Publish the documentation (GitHub Pages)
+    # Only from develop (after a merge, or by hand): pull requests only generate it.
+    if: ${{ github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' }}
+    needs: docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Only this job can write: it deploys to the github-pages environment.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   pre-commit:
     name: pre-commit

@@ -22,12 +22,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   CI. Its settings in `.codespellrc`, and valid words in `.codespell-ignore-words.txt`.
 - Architecture tests (`Architecture.LayerIncludes`, `Architecture.LayerLinks`): the Clean
   Architecture dependency rule, checked on the includes and on the libraries' links.
+- The API documentation (Doxygen, with UML class diagrams), published on GitHub Pages
+  (https://joset15.github.io/CoffeeShop/) after each merge into `develop`. The CI generates it on
+  every pull request, and any Doxygen warning fails it. `python scripts/dev.py docs` and the
+  `Docs` presets generate it locally, without Conan or clang-tidy.
 
 ### Changed
 
 - The Windows coverage report (`cobertura.xml`) has paths relative to the repository, as on Linux.
 - Every GitHub action is pinned by commit SHA. The tools the CI installs with pip have exact
   versions, and come from wheels only (except Conan 1, only published as source).
+- `BUILD_DOC` uses CMake's `doxygen_add_docs()` (`cmake/doxygen.cmake`) instead of a full
+  Doxyfile with absolute paths, documents only the public API (`include/`), needs Doxygen 1.18,
+  and its `doc_doxygen` target is no longer built with everything else.
+- Every class and function of the public API is documented, with its parameters and results.
 - clang-tidy's cognitive complexity threshold is 15 (it was the default, 25).
 
 ### Removed

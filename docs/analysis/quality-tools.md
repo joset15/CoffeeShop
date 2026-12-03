@@ -30,6 +30,7 @@ The reference depends on the code:
 | Dependency graph and Dependabot alerts | Known vulnerabilities in the dependencies GitHub can read | **In use** (2026-11) | Today it only sees the actions; more useful with JavaScript dependencies |
 | Codecov | Coverage service, with badges | In use (2026-11) | Both systems' reports, one flag each; see "Scripts and CI" in `AGENTS.md` |
 | codespell 2.3.0 | Spelling, a pre-commit hook | **In use** (2026-11) | One misspelling, inside a name; it only finds those when names are split into words; see its section |
+| Doxygen 1.18 | Documentation of the public API, a CI job | **In use** (2026-12) | 60 warnings when they were enabled, all fixed; now they break the build; see its section |
 
 ## cppcheck 2.10
 
@@ -317,3 +318,34 @@ doesn't report unknown names.
     (`expected one argument`). It has no comments: codespell takes a `#` line as one more word.
   - Text that quotes a misspelling on purpose, as this section, ignores it on that line with an
     inline comment that names it, e.g. `<!-- codespell:ignore teh -->` in Markdown.
+
+## Doxygen 1.18
+
+**In use**, as the CI's documentation job, which also publishes the site on GitHub Pages (see
+"Documentation" in `AGENTS.md`). Besides generating the documentation, it checks that the public
+API is documented: its warnings break the build, as clang-tidy's findings do.
+
+- **Integration:** `cmake/doxygen.cmake` with CMake's `doxygen_add_docs()`, the `Docs` presets and
+  `python scripts/dev.py docs`. It replaced a full Doxyfile (2896 lines) that had absolute paths of
+  one machine, so it only worked there.
+- **How it was measured** (2026-12), over `include/`:
+
+  | Settings | Warnings |
+  |---|---|
+  | The old ones (`EXTRACT_ALL = YES`) | 0: it documents everything, also what has no comment, so it reports nothing |
+  | Undocumented members, missing `@param` and `@return`, with Doxygen 1.10 | 73 |
+  | The same with Doxygen 1.18 | 60: 23 classes without a comment, 20 missing `@return`, 13 missing `@param`, 4 members |
+
+  The two versions report different warnings, so the same one runs locally and in the CI: the
+  build stops with another one.
+- **Decisions:**
+  - Fix the 60 warnings, instead of hiding them with `EXTRACT_ALL`. The comments say what each
+    function does and when it fails (e.g. when a builder refuses an ingredient), as `AGENTS.md`
+    asks.
+  - Any new warning fails the build (`WARN_AS_ERROR = FAIL_ON_WARNINGS`). A probe without a
+    `@return` made it fail, with the file and line.
+  - Only the public API (`include/`): no `src/`, tests or private members, and no local paths.
+  - UML class diagrams with Graphviz (`UML_LOOK`): about 120 SVG files, 5 MB in all. No include
+    graphs per file (they need a `@file` comment in each header) and no call graphs (they need
+    `src/`).
+- **Cost:** about 15 seconds locally and a minute in the CI, without Conan or clang-tidy.

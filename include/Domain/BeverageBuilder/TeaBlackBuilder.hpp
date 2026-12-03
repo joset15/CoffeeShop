@@ -5,9 +5,15 @@
 
 namespace coffee_shop::domain
 {
+/// @brief Builds a black tea, with the rules of TeaBuilder.
 class TeaBlackBuilder : public TeaBuilder
 {
 public:
+  /// @brief Starts building a black tea.
+  /// @param beverageFactory Creates the base black tea (not owned; must
+  /// outlive the builder).
+  /// @param ingredientFactory Creates the ingredients (not owned; must outlive
+  /// the builder).
   TeaBlackBuilder(IBeverageFactory &beverageFactory,
                   IIngredientFactory &ingredientFactory)
       : TeaBuilder(beverageFactory, ingredientFactory)
