@@ -11,39 +11,168 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/joset15/CoffeeShop/badge)](https://scorecard.dev/viewer/?uri=github.com/joset15/CoffeeShop)
 
 # CoffeeShop
-Management of drink orders.
 
-## Developer documents
+A modern C++ project (C++20, moving to C++23) for Windows and Linux that implements **Clean
+Architecture** and classic GoF design patterns on a small domain: drink orders in a coffee shop.
 
-Documents for the [developers](./docs/README_development.md).
+The domain is deliberately simple. The goal is to show, on real code, how to:
 
-The API documentation, generated with Doxygen: https://joset15.github.io/CoffeeShop/.
+- keep the dependencies between layers pointing inward, and test it;
+- build and test the same code with MSVC on Windows and gcc on Linux;
+- assure the software's quality at every level, from the editor to the CI;
+- try quality and security tools, and keep only those that find something relevant;
+- put several user interfaces on the same core (a console today; Qt and others planned).
 
-## Quality tools
+## Architecture
 
-| Tool | Status |
+| Layer | What it holds |
 |---|---|
-| clang-tidy 23 (about 490 checks, on every build) | In use |
-| Compiler warnings (MSVC and gcc) | In use |
-| AddressSanitizer and UndefinedBehaviorSanitizer, in the tests | In use |
-| cppcheck 2.10 | Tried and discarded: nothing relevant that clang-tidy misses |
-| DeepSource | Tried and discarded: it doubled SonarQube Cloud in C++ and showed nothing on GitHub's pull requests |
-| Codecov | In use: the coverage of both systems, in the badges above |
-| CodeQL (GitHub code scanning, default setup with the Extended suite) | In use: C++, Python and the GitHub Actions workflows |
-| Dependency graph and Dependabot alerts | In use: the workflows' actions (GitHub doesn't read Conan's files) |
-| Semgrep (Community) | Discarded for now: no C++ rules; to review with the JavaScript frontends |
-| SonarQube Cloud (automatic analysis) | In use: no false positives; findings in the workflows, fixed |
-| Codacy | Tried and discarded: it found the most in a probe, but with many false positives on the real code |
-| OpenSSF Scorecard | In use: the repository's security practices, in the badge above |
-| MSVC Code Analysis (native rules, in the Visual Studio project) | In use: nothing found so far |
-| MSVC C++ Core Check | Tried and discarded: no real bug, mostly noise from GoogleTest's macros |
-| Lizard | Tried and discarded: low complexity; clang-tidy limits it instead |
-| codespell (a pre-commit hook) | In use: the spelling of comments, documentation and names |
-| Doxygen | In use: any undocumented public API breaks the CI's documentation job |
-| Coverxygen | In use: the documentation coverage of the public API, in the badge above |
+| Domain | Beverages, ingredients (Decorator), factories (Simple Factory), builders and their director (Builder) |
+| Application | The use cases, their output ports and the order repository interface |
+| InterfaceAdapters | The controller, the text presenter and the order repository |
+| Infrastructure | The console menus |
+| App | `main()`: the composition root, which creates and wires everything |
 
-How each one was measured, and why it was kept or discarded:
-[docs/analysis/quality-tools.md](./docs/analysis/quality-tools.md).
+```mermaid
+flowchart LR
+    Infrastructure --> InterfaceAdapters --> Application --> Domain
+```
+
+Dependencies point inward only. Two architecture tests check it with the other tests, on every
+pull request: on the `#include`s and on the libraries' links. The [API documentation](https://joset15.github.io/CoffeeShop/)
+has the UML class diagram of each class.
+
+## Getting started
+
+Requirements: CMake 3.30 or later (3.x), Ninja, Conan 1.x, Python 3.8 or later, and MSVC (Visual
+Studio 2022) on Windows or gcc 12 or later on Linux. clang-tidy 23 runs on every build. The details,
+for both systems, are in [the setup](./AGENTS.md#setup).
+
+```bash
+python scripts/dev.py test        # configure, build and run every test
+python scripts/dev.py all         # everything the CI runs on this system
+python scripts/dev.py docs        # the API documentation and its coverage (needs Doxygen)
+```
+
+## Tests
+
+| Kind | What it checks | Count |
+|---|---|---|
+| Unit tests (GoogleTest) | Each class on its own, with hand-written test doubles | 55 |
+| Integration tests (GoogleTest) | The builders and the director with the real domain, and the table of ingredient rules | 52 |
+| Architecture tests (CTest) | The dependency rule between the layers: includes and links | 2 |
+| App scenarios (CTest) | The console app end to end, with redirected input | 2 |
+
+They run with AddressSanitizer (Windows and Linux), and with LeakSanitizer and
+UndefinedBehaviorSanitizer (Linux). The line coverage is measured on both systems (badges above).
+
+## Clean code
+
+- **Naming:** classes `CamelCase`, functions and variables `camelBack`, members `m_` + `CamelCase`,
+  namespaces `lower_case`. clang-tidy checks it, and a wrong name breaks the build.
+- **Format:** clang-format for C++ (Allman braces, 80 columns, includes grouped by layer), gersemi
+  and cmake-lint for CMake, and EditorConfig for every file.
+- **Spelling:** codespell checks comments, documentation and also the words inside names.
+- **Static analysis:** clang-tidy 23 (about 490 checks, cognitive complexity at most 15, include
+  what you use). Its findings break the build, and a noisy check is disabled with its reason, never
+  silenced with `NOLINT`.
+- **Design:** Clean Architecture with its dependency rule tested, GoF patterns, dependencies
+  injected by reference, and `main()` as the composition root: no singletons or global state.
+- **Documentation:** Doxygen comments on the whole public API, at 100% (badge above).
+
+## Memory safety
+
+How modern C++ and the tools reduce the memory risks:
+
+- **The code:** one owner per object (`std::unique_ptr`), references for what is only used, no raw
+  `new` or `delete`, RAII, and no global state.
+- **Static analysis:** clang-tidy (`cppcoreguidelines-*`, `bugprone-*`, `clang-analyzer-*`), the
+  compiler warnings, and MSVC Code Analysis (null pointers, buffer overruns, uninitialized memory).
+- **In the tests, on every pull request:** AddressSanitizer, LeakSanitizer and
+  UndefinedBehaviorSanitizer.
+- **The MSVC debug heap:** `main()` turns on the CRT leak check in Debug builds.
+- **Not used today:** ThreadSanitizer (the project has no threads yet, and MSVC has none), and
+  fuzzing (planned for `v0.8.0`).
+
+## Zero warnings
+
+No warning gets into `develop`:
+
+- clang-tidy, Doxygen, the documentation coverage (below 100%) and the Visual Studio project
+  (`/warnaserror`) break the build on any warning;
+- the compiler warnings (MSVC `/W4`, gcc `-Wall -Wextra` and many more) are at zero, kept so in
+  review. Making them errors in the CI is planned.
+
+## Software quality
+
+Each level catches problems as early as possible. Every tool tried, how it was measured, and why it
+was kept or discarded: [docs/analysis/quality-tools.md](./docs/analysis/quality-tools.md).
+
+| Level | In use | Tried and discarded |
+|---|---|---|
+| Editor and formatting | clang-format, gersemi (CMake), EditorConfig | |
+| Before committing (pre-commit) | Hygiene checks, codespell, cmake-lint, gersemi, clang-format, the GitHub Actions schemas | |
+| Build | Compiler warnings, clang-tidy 23, MSVC Code Analysis | cppcheck (nothing that clang-tidy misses), MSVC C++ Core Check (noise, no real bug), Lizard (low complexity; clang-tidy limits it) |
+| Tests | Unit, integration, architecture and end-to-end tests, sanitizers, line coverage (Codecov) | |
+| Documentation | Doxygen (warnings break the build), Coverxygen (100%) | |
+| CI (GitHub Actions) | All of the above, on Windows and Linux, on every pull request | |
+| Services | SonarQube Cloud, CodeQL, OpenSSF Scorecard, Dependabot | DeepSource (doubled SonarQube Cloud), Codacy (too many false positives), Semgrep (no C++ rules; to review with JavaScript) |
+
+More pre-commit hooks are being evaluated ([#57](https://github.com/joset15/CoffeeShop/issues/57)).
+
+## Continuous integration
+
+GitHub Actions runs the tests, the sanitizers, the coverage, the Visual Studio project, the
+documentation and pre-commit, on Windows and Linux, on every pull request. Draft pull requests run
+only the Linux jobs, to save minutes. After each merge into `develop`, it publishes the
+documentation on GitHub Pages. There is no continuous delivery yet: releases are made by hand.
+
+## Security and supply chain
+
+- **Code scanning:** CodeQL (C++, Python and the workflows) and SonarQube Cloud.
+- **Dependencies:** Dependabot alerts, and a monthly pull request that updates the GitHub Actions.
+- **Secrets:** secret scanning, with push protection.
+- **The workflows:** every action pinned by commit SHA, read-only tokens except the job that
+  publishes the documentation, tools installed with exact versions, and Doxygen's binary checked
+  against its SHA256.
+- **Practices:** OpenSSF Scorecard (badge above).
+- **SBOM:** planned with the migration to Conan 2 and the Qt frontend, attached to each release:
+  see [the analysis](./docs/analysis/sbom.md).
+- **Vulnerabilities:** reported privately, see [SECURITY.md](./SECURITY.md).
+
+## Documentation
+
+- **API:** https://joset15.github.io/CoffeeShop/, generated by Doxygen from the public headers,
+  with UML class diagrams, and published by the CI after each merge into `develop`.
+- **For developers:** [docs/README_development.md](./docs/README_development.md) (the folders and
+  the libraries) and [AGENTS.md](./AGENTS.md) (how the project is organized, built and tested, and
+  its conventions).
+- **Plans:** [the roadmap](./docs/ROADMAP.md), and [the analyses](./docs/analysis/) of the options
+  considered.
+- **Changes:** [CHANGELOG.md](./CHANGELOG.md), in the [Keep a Changelog](https://keepachangelog.com/)
+  format, with [Semantic Versioning](https://semver.org/).
+
+## User interfaces
+
+| Interface | Status |
+|---|---|
+| Console | Done |
+| Qt (Widgets or QML) | Planned (`v0.9.0`) |
+| Sciter | Planned (`v0.10.0`), if it is still worth it after Qt |
+| Advanced console (TUI), IoT, macOS, Android | Ideas, see [the analysis](./docs/analysis/ui-and-platforms.md) |
+
+## Roadmap
+
+| Version | Goal |
+|---|---|
+| `v0.6.0` | Linux build (released) |
+| `v0.7.0` | Visible quality and developer documentation |
+| `v0.8.0` | Fuzzing and C++23 |
+| `v0.9.0` | Qt frontend |
+| `v1.0.0` | Multiplatform, with its frontends |
+
+See [docs/ROADMAP.md](./docs/ROADMAP.md) and the
+[milestones](https://github.com/joset15/CoffeeShop/milestones).
 
 ## Security
 

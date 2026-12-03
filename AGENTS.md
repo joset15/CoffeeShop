@@ -82,9 +82,8 @@ Names in descriptions come from `inline constexpr std::string_view` constants ne
 The tools are CMake 3.x (≥3.25; the presets file uses format v9, which needs ≥3.30), Ninja, MSVC (Visual
 Studio 2022) on Windows and gcc (12 or later) on Linux, Conan **1.x** (GoogleTest 1.14.0), clang-tidy and
 clang-format from **LLVM 23**, Doxygen **1.18** (with Graphviz for its diagrams), and pre-commit.
-`docs/README_development.md` shows the target folder
-layout. Of its `Infrastructure` folders only `UI` exists; others it lists (`Infrastructure/DB`,
-`libs`, ...) don't exist yet.
+`docs/README_development.md` shows the folders, the libraries' graph and where the class diagrams
+are; keep its tree up to date when a folder is added or moved.
 
 ## Setup
 
@@ -616,7 +615,10 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | Doxygen 1.18 | In use, the CI's documentation job | Undocumented public API, also a missing `@param` or `@return`; its warnings break the build. Reported 60, all fixed (see "Documentation") |
 | Coverxygen 1.8.2 | In use, the CI's documentation job | The documentation coverage of the public API, with its badge; below 100% it breaks the build. Found 13 items that Doxygen didn't report, all fixed (see "Documentation") |
 
-Update this table, the one in the README and the analysis together.
+Update this table, the analysis and the README's table "Software quality" together. The README
+groups the tools by level (editor, pre-commit, build, tests, documentation, CI, services): a new
+tool goes in its level's row, and a discarded one moves to the "Tried and discarded" column with
+its reason in a few words.
 
 ## Scripts and CI
 
@@ -732,6 +734,10 @@ needs Doxygen: run it when the headers' comments change.
 - With Graphviz, it draws UML class diagrams (`UML_LOOK`: inheritance, collaboration, the class
   hierarchy) and the dependencies between the folders. Headers have no `@file` comment, so there
   are no pages, nor include graphs, per file; call graphs are off, since `src/` isn't published.
+- `dev.py docs` also draws the libraries and their links (`cmake --graphviz`, options in
+  `cmake/CMakeGraphVizOptions.cmake`, which `cmake/doxygen.cmake` copies into the build folder) as
+  `libraries.svg`, published with the site and linked from `docs/README_development.md`. Without
+  Graphviz it only writes the `.dot` file.
 - **Documentation coverage** (Coverxygen, from Doxygen's XML, which isn't published): the public
   and protected classes, structs, functions, variables, typedefs and namespaces of `include/`
   (`DOC_COVERAGE_KINDS` in `dev.py`). It must be 100%: below it, `dev.py docs` fails and lists each

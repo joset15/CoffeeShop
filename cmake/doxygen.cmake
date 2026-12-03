@@ -48,6 +48,13 @@ set(DOXYGEN_DOT_IMAGE_FORMAT svg)
 # Class diagrams as in UML, with their attributes and methods: they show the patterns.
 set(DOXYGEN_UML_LOOK YES)
 
+# The options of the libraries' graph (scripts/dev.py docs), where `cmake --graphviz` looks for them.
+configure_file(
+  ${PROJECT_SOURCE_DIR}/cmake/CMakeGraphVizOptions.cmake
+  ${CMAKE_BINARY_DIR}/CMakeGraphVizOptions.cmake
+  COPYONLY
+)
+
 doxygen_add_docs(
   doc_doxygen
   ${PROJECT_SOURCE_DIR}/include

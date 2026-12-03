@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (https://joset15.github.io/CoffeeShop/) after each merge into `develop`. The CI generates it on
   every pull request, and any Doxygen warning fails it. `python scripts/dev.py docs` and the
   `Docs` presets generate it locally, without Conan or clang-tidy.
+- The graph of the libraries and their links (`cmake --graphviz`), published with the documentation
+  as `libraries.svg`.
 - The documentation coverage of the public API, measured with Coverxygen by `dev.py docs` and the
   CI: in the job summary and as a README badge. Below 100% it fails. The namespaces are documented
   (`docs/doxygen/namespaces.dox`).
@@ -40,6 +42,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and its `doc_doxygen` target is no longer built with everything else.
 - Every class and function of the public API is documented, with its parameters and results.
 - clang-tidy's cognitive complexity threshold is 15 (it was the default, 25).
+- The README describes the project: its architecture, tests, clean code, memory safety, zero
+  warnings, quality tools by level, CI, security and supply chain, documentation and roadmap.
+- `docs/README_development.md` shows the real folders, the libraries' graph and where the class
+  diagrams are, instead of a planned layout. The old class diagram is no longer maintained.
 
 ### Removed
 

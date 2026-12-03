@@ -16,7 +16,7 @@ layers point inward only, from Infrastructure to Domain, and two tests check it.
 
 Start from the **Namespaces** or the **Classes** in the menu. The class diagrams show the
 patterns: for example, the ingredients that decorate an `IBeverage`, or the builders that derive
-from `BeverageBuilderBase`.
+from `BeverageBuilderBase`. The [graph of the libraries](libraries.svg) shows how the layers link.
 
 How the project is built, tested and organized:
 
