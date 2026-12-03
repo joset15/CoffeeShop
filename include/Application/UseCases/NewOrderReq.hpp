@@ -13,6 +13,7 @@ namespace coffee_shop::application
 struct NewOrderReq
 {
 public:
+  /// @brief Deleted: a request always says which beverage to order.
   NewOrderReq() = delete;
 
   /// @brief Creates the request.

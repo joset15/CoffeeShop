@@ -5,6 +5,8 @@
 
 namespace coffee_shop::domain
 {
+/// @brief The ingredients that can be added to a beverage. Milk, SoyMilk and
+/// Cream are the kinds of milk: a beverage takes one at most.
 enum class Ingredient : std::uint8_t
 {
   Sugar,

@@ -110,6 +110,11 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
 - More UIs and platforms, see [the analysis](analysis/ui-and-platforms.md): a text-based UI, a UI for
   IoT and low-power devices, macOS and Android.
 - A workflow that publishes the GitHub Release when a tag is pushed.
+- Install the tools the CI takes from pip with their hashes: requirements files with exact versions
+  and `--require-hashes`, kept up to date by hand or with `pip-compile --generate-hashes`. It would
+  raise OpenSSF Scorecard's Pinned-Dependencies (7/10 today, see `docs/analysis/quality-tools.md`).
+  Hashes also pin a source package such as Conan 1, which would still be built from source
+  (SonarQube Cloud's `S8541`, accepted until the migration to Conan 2).
 - Migrate to Conan 2, which also allows GoogleTest 1.16 or later, and is published as a wheel: the
   CI could then install every tool with `--only-binary :all:` (SonarQube Cloud's `S8541`, accepted
   for Conan 1). Postponed because the owner still uses Conan 1 in other projects.

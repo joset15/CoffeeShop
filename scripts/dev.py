@@ -11,12 +11,14 @@ the CI.
 
 import argparse
 import contextlib
+import json
 import os
 import platform
 import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ElementTree
+from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -224,14 +226,71 @@ def print_coverage_summary(coverage_dir):
 
 
 def command_docs(args, env):
-    """Generates the API documentation with Doxygen (the "<system> Docs" workflow preset).
+    """Generates the API documentation with Doxygen (the "<system> Docs" workflow preset), and
+    measures its coverage with Coverxygen.
 
     Without the tests, so it needs neither Conan nor clang-tidy. Doxygen's warnings are printed.
     """
+    check_coverxygen()
     preset = "Windows x64 Docs" if is_windows() else "Linux GCC Docs"
     fresh = ["--fresh"] if args.fresh else []
     run(["cmake", "--workflow", "--preset", preset, *fresh], env)
-    print(f"\nDocumentation: {BUILD_DIR / preset / 'docs' / 'html' / 'index.html'}")
+    docs_dir = BUILD_DIR / preset / "docs"
+    print_doc_coverage_summary(docs_dir, env)
+    print(f"Documentation: {docs_dir / 'html' / 'index.html'}")
+
+
+# The same version locally and in the CI (.github/workflows/ci.yml).
+COVERXYGEN_VERSION = "1.8.2"
+# What the documentation coverage counts: the public and protected API in include/. Without
+# enums: Coverxygen 1.8.2 crashes on them (its issue #37); Doxygen checks them anyway. Without files
+# and macros: the headers have no @file comment, and the include guards aren't API.
+DOC_COVERAGE_KINDS = "class,struct,union,function,variable,typedef,namespace"
+
+
+def check_coverxygen():
+    """Stops if Coverxygen isn't installed with the project's version."""
+    try:
+        version = metadata.version("coverxygen")
+    except metadata.PackageNotFoundError:
+        version = None
+    if version != COVERXYGEN_VERSION:
+        found = f"version {version} is installed" if version else "it isn't installed"
+        raise DevError(f"Coverxygen {COVERXYGEN_VERSION} is needed, but {found}. Install it with:\n"
+                       f'  python -m pip install --only-binary :all: "coverxygen=={COVERXYGEN_VERSION}"')
+
+
+def print_doc_coverage_summary(docs_dir, env):
+    """Measures the documentation coverage from Doxygen's XML, prints it, adds it to the GitHub
+    Actions job summary, and writes html/doc-coverage.json for the README badge (shields.io)."""
+    include_dir = ROOT / "include"
+    summary_file = docs_dir / "doc-coverage-summary.json"
+    # The XML paths start in include/ (Doxygen's STRIP_FROM_PATH), so it is the source folder.
+    # "std" comes from Doxygen's STL support; its file is "[STL]".
+    run([sys.executable, "-m", "coverxygen", "--xml-dir", str(docs_dir / "xml"),
+         "--src-dir", str(include_dir), "--prefix", str(include_dir), "--exclude", r".*\[STL\]",
+         "--scope", "public,protected", "--kind", DOC_COVERAGE_KINDS,
+         "--format", "json-summary", "--output", str(summary_file)], env)
+    report = json.loads(summary_file.read_text(encoding="utf-8"))
+    documented = report["total"]["documented_symbol_count"]
+    total = report["total"]["symbol_count"]
+    percent = 100.0 * documented / total if total else 100.0
+    print(f"\nDocumentation coverage: {percent:.1f}% of the public API ({documented} of {total}).")
+    for kind, counts in sorted(report["kinds"].items()):
+        print(f"  {kind:<10} {counts['documented_symbol_count']:>4} of {counts['symbol_count']}")
+
+    # The badge: a shields.io "endpoint" JSON, published with the site.
+    color = ("brightgreen" if percent >= 100 else "green" if percent >= 90
+             else "yellow" if percent >= 75 else "red")
+    message = f"{percent:.1f}".rstrip("0").rstrip(".") + "%"
+    badge = {"schemaVersion": 1, "label": "doc coverage", "message": message, "color": color}
+    (docs_dir / "html" / "doc-coverage.json").write_text(json.dumps(badge) + "\n", encoding="utf-8")
+
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a", encoding="utf-8") as file:
+            file.write("### Documentation coverage\n\n| Public API | Documented | Total |\n"
+                       f"|---|---|---|\n| **{percent:.1f}%** | {documented} | {total} |\n")
 
 
 def command_msbuild(args, env):
@@ -317,8 +376,8 @@ def make_parser():
         "UndefinedBehaviorSanitizer", config=False)
     add("coverage", "measure the tests' line coverage (Debug; OpenCppCoverage on Windows, gcovr\n"
         "on Linux)", config=False)
-    add("docs", "generate the API documentation with Doxygen (build/<system> Docs/docs/html)",
-        config=False)
+    add("docs", "generate the API documentation with Doxygen (build/<system> Docs/docs/html), and\n"
+        "measure its coverage with Coverxygen", config=False)
     add("msbuild", "rebuild CoffeeShop.vcxproj with MSBuild, warnings as errors (Windows only)",
         config_default=None)
     add("all", "as the CI: tests, sanitizers and coverage, and on Windows MSBuild Debug and\n"

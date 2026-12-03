@@ -37,6 +37,10 @@ set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
 set(DOXYGEN_WARN_NO_PARAMDOC YES)
 set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 
+# The XML is for Coverxygen, which measures the documentation coverage (scripts/dev.py docs); it
+# isn't published.
+set(DOXYGEN_GENERATE_XML YES)
+
 # How it looks.
 set(DOXYGEN_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/docs)
 set(DOXYGEN_GENERATE_TREEVIEW YES)
@@ -48,5 +52,6 @@ doxygen_add_docs(
   doc_doxygen
   ${PROJECT_SOURCE_DIR}/include
   ${PROJECT_SOURCE_DIR}/docs/doxygen/mainpage.md
+  ${PROJECT_SOURCE_DIR}/docs/doxygen/namespaces.dox
   COMMENT "Generating the API documentation with Doxygen"
 )

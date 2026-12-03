@@ -223,6 +223,16 @@ not the code.
 
   Each check below 10 is an open alert in the Security tab; it closes by itself when the check
   reaches 10.
+- **2026-12-03, after the documentation job (#32): 7.3/10.** What changed:
+
+  | Check | Score | Why |
+  |---|---|---|
+  | SAST | 2 → 8 | The pull requests merged since then were analyzed by CodeQL |
+  | Pinned-Dependencies | 8 → 7 | One more `pip install` without hashes (CMake and Ninja in the documentation job), accepted as the others. The download of Doxygen doesn't count: its SHA256 is checked |
+  | Token-Permissions | 10 | The write permissions of the GitHub Pages job (`pages: write`, `id-token: write`, at job level) don't lower it |
+
+  Installing the pip tools with hashes (`--require-hashes`) would raise Pinned-Dependencies: an
+  idea in the roadmap.
 - **On pull requests, its check is "neutral"** ("2 configurations not found"). On `develop` it
   uploads three categories of results (`supply-chain/local`, `supply-chain/online-scm` and
   `supply-chain/branch-protection`); on a pull request only the first, because the others need the
