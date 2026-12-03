@@ -6,7 +6,7 @@ resolve_project_paths(
   PRIVATE_INCLUDE_PATH
 )
 
-set(SOURCES Cocoa.cpp Coffee.cpp Tea.cpp)
+set(SOURCES Cocoa.cpp Coffee.cpp Tea.cpp ProbeDefects.cpp)
 add_library(Beverages ${SOURCES})
 
 target_include_directories(Beverages PRIVATE ${PUBLIC_INCLUDE_PATH})

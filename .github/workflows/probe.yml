@@ -1,0 +1,26 @@
+# PROBE, NEVER MERGED: deliberate defects to compare what each quality tool finds (issue #49).
+# Each defect has an id ([W1]...). It never runs: pull_request_target runs the workflows of the base
+# branch (develop), where this file doesn't exist. This branch is deleted after the test.
+name: Probe
+
+on:
+  pull_request_target:
+
+# [W1] Every permission writable.
+permissions: write-all
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      # [W2] An action pinned by tag, not by commit SHA.
+      # [W3] pull_request_target checking out the pull request's code (untrusted, with a write token).
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      # [W4] Script injection: the pull request's title in a run step.
+      - run: |
+          echo "Title: ${{ github.event.pull_request.title }}"
+      # [W5] Download and run a script without checking it.
+      - run: |
+          curl -sL https://example.com/install.sh | bash
