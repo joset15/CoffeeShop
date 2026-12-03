@@ -86,6 +86,9 @@ flowchart LR
 - With the first frontend that has JavaScript (QML, or Sciter's HTML and JavaScript), review the
   analyzers for it: Semgrep was discarded for C++ but has many JavaScript rules, CodeQL already
   covers it, and `qmllint` (from Qt) checks the `.qml` files (see `docs/analysis/quality-tools.md`).
+- Qt is the first dependency that ships with the app, under the LGPL (or a commercial license): at
+  the latest with `v0.9.0`, each release declares its components and licenses in an SBOM (see
+  [the analysis](analysis/sbom.md)).
 
 ### CI and services
 
@@ -109,7 +112,8 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
 
 - More UIs and platforms, see [the analysis](analysis/ui-and-platforms.md): a text-based UI, a UI for
   IoT and low-power devices, macOS and Android.
-- A workflow that publishes the GitHub Release when a tag is pushed.
+- A workflow that publishes the GitHub Release when a tag is pushed, with the SBOM attached and
+  signed (`actions/attest-sbom`, see [the SBOM analysis](analysis/sbom.md)).
 - Install the tools the CI takes from pip with their hashes: requirements files with exact versions
   and `--require-hashes`, kept up to date by hand or with `pip-compile --generate-hashes`. It would
   raise OpenSSF Scorecard's Pinned-Dependencies (7/10 today, see `docs/analysis/quality-tools.md`).
@@ -117,7 +121,10 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   (SonarQube Cloud's `S8541`, accepted until the migration to Conan 2).
 - Migrate to Conan 2, which also allows GoogleTest 1.16 or later, and is published as a wheel: the
   CI could then install every tool with `--only-binary :all:` (SonarQube Cloud's `S8541`, accepted
-  for Conan 1). Postponed because the owner still uses Conan 1 in other projects.
+  for Conan 1), and generate the SBOM in CycloneDX by itself (`conan.tools.sbom`, see
+  [the SBOM analysis](analysis/sbom.md)). Postponed because the owner still uses Conan 1 in other
+  projects; to do at the latest with the Qt frontend (`v0.9.0`), when there are dependencies to
+  declare.
 - `std::span<const Ingredient>` instead of `const std::vector<Ingredient> &` in the signatures that
   take ingredients.
 - `static_assert` that the `ConsoleMenu` tables cover every value of their enum.

@@ -150,7 +150,9 @@ repository. Dependabot alerts were already on; the dependency graph was enabled 
 - **What it doesn't see:** GoogleTest 1.14.0 from Conan, which the build uses (GitHub doesn't read
   `conanfile.txt`), and the tools that the CI installs with `pip` inside the workflows (no
   dependency file). So an alert about GoogleTest 1.8.1 would be about a legacy file; it goes away
-  when the Qt frontend replaces the legacy files (`v0.9.0`).
+  when the Qt frontend replaces the legacy files (`v0.9.0`). Submitting the Conan dependencies to
+  the dependency graph wouldn't add alerts either: C/C++ and Conan aren't among the ecosystems that
+  GitHub's Advisory Database reviews (see `docs/analysis/sbom.md`).
 - **Decision:** kept, as it costs nothing. Today it adds little next to Dependabot's monthly updates
   of the actions; it will matter with the frontends' JavaScript dependencies (`package.json`). The
   automatic security updates (a pull request per alert) are left off until then.
