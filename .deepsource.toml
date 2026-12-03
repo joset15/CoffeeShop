@@ -20,3 +20,11 @@ exclude_patterns = [
 
 [[analyzers]]
 name = "cxx"
+
+# On trial while DeepSource is compared with SonarQube Cloud and Codacy (#49), which also analyze
+# Python: scripts/dev.py.
+[[analyzers]]
+name = "python"
+
+  [analyzers.meta]
+  runtime_version = "3.x.x"

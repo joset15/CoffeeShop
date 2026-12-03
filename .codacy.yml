@@ -1,0 +1,21 @@
+---
+# Codacy's settings (on trial with DeepSource and SonarQube Cloud, see
+# docs/analysis/quality-tools.md). The tools and their rules are chosen in Codacy's web; this file
+# only says what it skips.
+exclude_paths:
+  # The legacy files outside the CMake build, the same that pre-commit skips (its global "exclude")
+  # and .deepsource.toml.
+  - ".qmake.stash"
+  - "CoffeeShop.pro"
+  - "CoffeeShopQt.vcxproj"
+  - "CoffeeShopQt.vcxproj.filters"
+  - "mainQt.cpp"
+  - "mainwindow.cpp"
+  - "mainwindow.h"
+  - "mainwindow.ui"
+  - "ui_mainwindow.h"
+  - "tests/CoffeeShop_gtest.vcxproj"
+  - "tests/packages.config"
+  - "tests/pch.cpp"
+  - "tests/pch.h"
+  - "tests/test.cpp"
