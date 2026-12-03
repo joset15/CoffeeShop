@@ -610,7 +610,7 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | MSVC Code Analysis, native rules | In use, in the Visual Studio project | Nothing found; it already ran in Debug (`RunCodeAnalysis`), and a finding fails the MSBuild job (see "Visual Studio project") |
 | MSVC C++ Core Check | Discarded | 397 warnings, none a real bug: GoogleTest's macros, `noexcept` suggestions and GSL rules |
 | Lizard 1.26.1 | Discarded | Low complexity (cyclomatic at most 10); clang-tidy's cognitive complexity is enforced instead, with a threshold of 15 |
-| Dependency graph, Dependabot alerts | In use | Sees the workflows' actions and the legacy `tests/packages.config`, not Conan; more useful with JavaScript dependencies |
+| Dependency graph, Dependabot alerts | In use | Sees the workflows' actions and the legacy `tests/packages.config`, not Conan; Conan's dependencies would get no alerts even if submitted (C/C++ isn't a reviewed ecosystem, see `docs/analysis/sbom.md`); more useful with JavaScript dependencies |
 | Codecov | In use | The coverage of both systems, uploaded by the CI (see "Scripts and CI") |
 | codespell 2.3.0 | In use, a pre-commit hook | Spelling of comments, documentation and names; found one misspelling (see "Lint / pre-commit") |
 | Doxygen 1.18 | In use, the CI's documentation job | Undocumented public API, also a missing `@param` or `@return`; its warnings break the build. Reported 60, all fixed (see "Documentation") |
