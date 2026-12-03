@@ -11,10 +11,11 @@ namespace coffee_shop::domain
 /// @brief The name of this beverage in descriptions.
 inline constexpr std::string_view TeaGreenName = "TeaGreen";
 
+/// @brief A green tea.
 class TeaGreen : public Tea
 {
 public:
-  /// \brief
+  /// @brief Creates a green tea.
   TeaGreen() = default;
 
   [[nodiscard]] std::string getDescription() const override

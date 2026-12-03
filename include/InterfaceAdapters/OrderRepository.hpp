@@ -34,7 +34,10 @@ public:
   /// @return How many orders were cancelled (0 if there were none).
   std::size_t cancelOrders() override;
 
-  /// @brief Not implemented yet: always returns true.
+  /// @brief Would store the orders through an IOrderDataSource. Not
+  /// implemented yet: storing the orders is parked (see "Gotchas" in
+  /// AGENTS.md).
+  /// @return Always true.
   static bool storeOrders();
 
 private:

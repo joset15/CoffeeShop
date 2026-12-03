@@ -23,19 +23,31 @@ public:
   virtual void reset() = 0;
 
   /// @brief Adds sugar to the beverage.
+  /// @return True if it was added; false if this beverage doesn't accept it,
+  /// and then the beverage is unchanged.
   virtual bool addSugar() = 0;
 
-  /// @brief Adds milk to the beverage.
-  /// @param typeOfMilk The type of milk we are adding.
+  /// @brief Adds a kind of milk to the beverage.
+  /// @param typeOfMilk Ingredient::Milk, Ingredient::SoyMilk or
+  /// Ingredient::Cream.
+  /// @return True if it was added; false if this beverage doesn't accept it
+  /// (e.g. it already has a kind of milk, or typeOfMilk isn't one), and then
+  /// the beverage is unchanged.
   virtual bool addMilk(Ingredient typeOfMilk) = 0;
 
   /// @brief Adds honey to the beverage.
+  /// @return True if it was added; false if this beverage doesn't accept it,
+  /// and then the beverage is unchanged.
   virtual bool addHoney() = 0;
 
   /// @brief Adds lemon to the beverage.
+  /// @return True if it was added; false if this beverage doesn't accept it,
+  /// and then the beverage is unchanged.
   virtual bool addLemon() = 0;
 
-  /// @brief Adds Water to the beverage.
+  /// @brief Adds water to the beverage.
+  /// @return True if it was added; false if this beverage doesn't accept it,
+  /// and then the beverage is unchanged.
   virtual bool addWater() = 0;
 };
 } // namespace coffee_shop::domain

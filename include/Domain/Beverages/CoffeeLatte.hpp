@@ -11,6 +11,7 @@ namespace coffee_shop::domain
 /// @brief The name of this beverage in descriptions.
 inline constexpr std::string_view CoffeeLatteName = "CoffeeLatte";
 
+/// @brief A coffee latte, which already has milk.
 class CoffeeLatte : public Coffee
 {
 public:

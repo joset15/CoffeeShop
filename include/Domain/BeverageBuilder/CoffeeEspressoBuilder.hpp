@@ -6,10 +6,15 @@
 
 namespace coffee_shop::domain
 {
+/// @brief Builds an espresso, with the rules of CoffeeBuilder.
 class CoffeeEspressoBuilder : public CoffeeBuilder
 {
 public:
-  /// @brief The constructor.
+  /// @brief Starts building an espresso.
+  /// @param beverageFactory Creates the base espresso (not owned; must outlive
+  /// the builder).
+  /// @param ingredientFactory Creates the ingredients (not owned; must outlive
+  /// the builder).
   CoffeeEspressoBuilder(IBeverageFactory &beverageFactory,
                         IIngredientFactory &ingredientFactory)
       : CoffeeBuilder(beverageFactory, ingredientFactory)
@@ -17,7 +22,7 @@ public:
     resetImpl();
   }
 
-  /// @brief Resets. the builder.
+  /// @brief Starts a new beverage, discarding the one being built.
   void reset() override { resetImpl(); }
 
 private:

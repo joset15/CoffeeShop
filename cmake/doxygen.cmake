@@ -31,9 +31,11 @@ set(DOXYGEN_STRIP_FROM_INC_PATH ${PROJECT_SOURCE_DIR}/include)
 set(DOXYGEN_BUILTIN_STL_SUPPORT YES)
 
 # What it reports: everything undocumented in the public API, also a missing @param or @return.
+# Any warning makes doc_doxygen fail, after printing all of them (as clang-tidy's findings).
 set(DOXYGEN_QUIET YES)
 set(DOXYGEN_WARN_IF_UNDOCUMENTED YES)
 set(DOXYGEN_WARN_NO_PARAMDOC YES)
+set(DOXYGEN_WARN_AS_ERROR FAIL_ON_WARNINGS)
 
 # How it looks.
 set(DOXYGEN_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/docs)

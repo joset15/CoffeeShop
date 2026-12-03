@@ -9,7 +9,11 @@ namespace coffee_shop::domain
 class TeaGreenBuilder : public TeaBuilder
 {
 public:
-  /// @brief The constructor.
+  /// @brief Starts building a green tea.
+  /// @param beverageFactory Creates the base green tea (not owned; must
+  /// outlive the builder).
+  /// @param ingredientFactory Creates the ingredients (not owned; must outlive
+  /// the builder).
   TeaGreenBuilder(IBeverageFactory &beverageFactory,
                   IIngredientFactory &ingredientFactory)
       : TeaBuilder(beverageFactory, ingredientFactory)

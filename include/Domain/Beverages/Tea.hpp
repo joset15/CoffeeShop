@@ -11,6 +11,7 @@ namespace coffee_shop::domain
 /// @brief The name of this beverage in descriptions.
 inline constexpr std::string_view TeaName = "Tea";
 
+/// @brief A tea: the base class of the tea varieties (black, green).
 class Tea : public IBeverage
 {
 public:

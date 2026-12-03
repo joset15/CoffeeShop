@@ -11,10 +11,14 @@ namespace coffee_shop::domain
 /// @brief The name of this ingredient in descriptions.
 inline constexpr std::string_view HoneyName = "Honey";
 
+/// @brief Adds honey to a beverage (a decorator): its description ends
+/// with ", Honey".
 class Honey : public IngredientDecorator
 {
 public:
   /// @brief Takes ownership of the beverage to decorate.
+  /// @param beverage The beverage to decorate. Must not be null.
+  /// @throw std::invalid_argument If beverage is null.
   using IngredientDecorator::IngredientDecorator;
 
   /// @brief Gets the description of the ingredient.
