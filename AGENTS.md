@@ -15,6 +15,9 @@ as Clean Architecture and uses classic GoF patterns:
 
 Dependencies point inward: Domain must not include Application, InterfaceAdapters or Infrastructure
 headers. Infrastructure (UI) is the outermost layer; menu texts belong there, not in the Domain.
+A layer may depend on any layer inside it (e.g. `ConsoleMenu` uses Domain's enums directly), never
+on one outside it. Two CTest tests check this rule, on the includes and on the libraries' links
+(see "Testing > Architecture tests").
 
 ### Flow of a request
 
@@ -193,7 +196,7 @@ CMake options (top-level `CMakeLists.txt`):
 
 | Option | Default | Effect |
 |---|---|---|
-| `TESTS` / `ITESTS` | ON | Build unit / integration test executables |
+| `TESTS` / `ITESTS` | ON | Build unit / integration test executables. `TESTS` also registers the architecture tests, and `ITESTS` the app scenarios |
 | `CLANG_TIDY_ENABLED` | ON | Runs clang-tidy on every `.cpp` during the build, including the project headers under `include/` and `tests/` (`HeaderFilterRegex`). `.clang-tidy` has `WarningsAsErrors: '*'`, so tidy findings **break the build**. Needs clang-tidy from LLVM 23 (`LLVM_TOOLS_DIR`, or on `PATH`, see "Setup"). With gcc it ignores the warning options that clang doesn't know (`-Wno-unknown-warning-option`) |
 | `BUILD_USING_PCH` | OFF | Precompiled headers. Can't be combined with `CLANG_TIDY_ENABLED` (configure stops with an error) |
 | `ASAN_ENABLED` | OFF | AddressSanitizer (with LeakSanitizer on Linux). **MSVC:** `/fsanitize=address` in Debug. GoogleTest comes from Conan without ASan, so it also defines `_DISABLE_VECTOR_ANNOTATION` and `_DISABLE_STRING_ANNOTATION`: without them, the tests stop with a false `container-overflow`. That check is lost; the others still run. The executables need the ASan DLL, which the x64 developer environment has on `PATH`. **gcc:** `-fsanitize=address` on every target, with `-fno-omit-frame-pointer`; no macros are needed, because libstdc++ doesn't annotate its containers by default |
@@ -269,6 +272,23 @@ On Linux, the same with `build/Linux GCC Debug` and without `.exe`.
     add one, add its name to `SCENARIOS` in that folder's `CMakeLists.txt`. `run_scenario.cmake`
     ignores line endings and writes the app's path as `<WORK_DIR>/`. It converts that path with
     `cmake_path(NATIVE_PATH)`: `file(TO_NATIVE_PATH)` escapes spaces on Linux (`Linux\ GCC\ Debug`).
+  - `tests/Architecture/`: the architecture tests (see below).
+- **Architecture tests** (`Architecture.*`, registered with `TESTS`): the dependency rule between the
+  layers (see "Project overview"), as `cmake -P` scripts that build nothing and take under a
+  second. The layers are listed once, from the innermost, in `tests/Architecture/layers.cmake`; a
+  new layer goes there, in its place, with its `include/<Layer>/` and `src/<Layer>/` folders.
+  - `Architecture.LayerIncludes` (`check_layer_includes.cmake`) reads every file in `include/<Layer>/`
+    and `src/<Layer>/` and fails, with the file and line, on an `#include` of an outer layer or a
+    relative include (`"../..."`). `apps/` and the tests may include every layer, so they aren't
+    checked; a commented-out include is ignored.
+  - `Architecture.LayerLinks` (`check_layer_links.cmake`) checks the libraries' links (`PRIVATE`,
+    `PUBLIC` and `INTERFACE`). They are recorded when configuring, by `layer_links.cmake`, in
+    `<build>/tests/Architecture/layer_links.txt`. A library's layer is the first folder under `src/`
+    of the `CMakeLists.txt` that creates it, so a new library goes in its layer's folder: in another
+    folder of `src/` it fails. Imported libraries (e.g. GoogleTest) may be linked from any layer;
+    `AllLayers`, in `src/` itself (the precompiled headers), isn't checked.
+  - Both fail if they find nothing to check (e.g. a layer's folders moved), so they can't pass
+    silently. A deliberate wrong include or link must make them fail: try it after changing them.
 - **New test files must be added by hand** to `SOURCES` in `tests/UnitTests/CMakeLists.txt` or
   `tests/IntegrationTests/CMakeLists.txt`. There is no globbing. If the test needs another library,
   add it to `target_link_libraries`.
@@ -445,7 +465,8 @@ cmake --workflow --preset "Linux GCC Coverage"       :: on Linux
   `#endif // NAME_HPP` at the end.
 - Includes:
   - Write project includes from `include/`, e.g. `#include "Domain/Ingredients/Sugar.hpp"`, also
-    between headers of the same folder (exception: test fixtures, see "Testing").
+    between headers of the same folder (exception: test fixtures, see "Testing"). A relative
+    include in `include/` or `src/` fails `Architecture.LayerIncludes`.
   - Include what you use (`misc-include-cleaner`, which breaks the build): every `.cpp` includes the
     header of each symbol it uses, even if its own `.hpp` already includes it. The check only looks
     at `.cpp` files, so keep headers just as tidy by hand. It ignores `pch.h`.
@@ -472,15 +493,16 @@ cmake --workflow --preset "Linux GCC Coverage"       :: on Linux
   and add the `BUILD_USING_PCH` `REUSE_FROM AllLayers` block. A library declares the libraries it
   uses with `target_link_libraries`: gcc's linker needs them (MSVC's finds them anyway), and they
   show the dependencies between layers, which must point inward (e.g. `UseCases` →
-  `BeverageBuilder`, `InterfaceAdapters` → `UseCases`). The C++ standard is set only once
-  per tool, and the three places must agree: `CMAKE_CXX_STANDARD` in the top-level
+  `BeverageBuilder`, `InterfaceAdapters` → `UseCases`; checked by `Architecture.LayerLinks`).
+  The C++ standard is set only once per tool, and the three places must agree: `CMAKE_CXX_STANDARD` in the top-level
   `CMakeLists.txt` (don't add `/std:c++20` or `cxx_std_20` to targets), `<LanguageStandard>` in
   `CoffeeShop.vcxproj` (Debug and Release), and `Standard:` in `.clang-format`.
 
 ### Adding a source file
 
 1. Add the header under `include/<Layer>/...` and the source under `src/<Layer>/...`.
-2. Add the `.cpp` to `SOURCES` in that folder's `CMakeLists.txt`.
+2. Add the `.cpp` to `SOURCES` in that folder's `CMakeLists.txt`. A new library goes in a folder of
+   its layer, `src/<Layer>/...` (see "Testing > Architecture tests").
 3. Add (or remove) it in `CoffeeShop.vcxproj` and `CoffeeShop.vcxproj.filters` too, and check the
    MSBuild build (see "Build > Visual Studio project"). Tests are not in that project.
 4. The Qt files (`CoffeeShop.pro`, `CoffeeShopQt.vcxproj`, `mainQt.cpp`, `mainwindow.*`) and the old
