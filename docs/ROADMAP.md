@@ -150,6 +150,25 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   until then. Check that the tools installed in that Python (Conan 1.61, ...) work in the new one.
 - Register the project at https://www.bestpractices.dev (OpenSSF Best Practices, free): a
   self-assessment with its own badge, which Scorecard's CII-Best-Practices check looks for.
+- Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`) instead of today's one sentence in
+  past tense, from the start of a version, so the history doesn't mix both styles. Check the format
+  with a tool:
+  - in pre-commit, a `commit-msg` hook (e.g. conventional-pre-commit or commitizen). It only runs
+    when installed as a git hook (`pre-commit install --hook-type commit-msg`), an exception to
+    today's rule of running pre-commit by hand;
+  - or in the CI: the pull request's title, which becomes the merge commit's message in `develop`,
+    and maybe each commit (gitlint or commitlint).
+
+  Then decide whether `CHANGELOG.md` stays written by hand (Keep a Changelog, easier to read) or is
+  generated from the commits (git-cliff, release-please).
+- Compiler warnings as errors in the CI (`/WX`, `-Werror`), through a CMake option set by the Debug
+  presets: today they are kept at zero by review only (see "Zero warnings" in the README). Not in
+  Release, where gcc 12 reports a false `-Wrestrict` in GoogleTest's code (see "Gotchas" in
+  `AGENTS.md`).
+- A pull request template (`.github/pull_request_template.md`) with the checklist of `AGENTS.md`
+  (`dev.py all`, pre-commit, `CHANGELOG.md`, `Closes #N`), and a short `CONTRIBUTING.md` that points
+  to `AGENTS.md`.
+- Signed commits (SSH or GPG), shown as "Verified" on GitHub; a ruleset could then require them.
 - Mark the leaf classes `final` (concrete builders, ingredient decorators) to say that they aren't
   meant to be derived from. gcc's `-Wsuggest-final-*` points at some of them, but it was left out
   because it also points at classes that have subclasses.

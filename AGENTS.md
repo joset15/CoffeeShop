@@ -615,7 +615,10 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | Doxygen 1.18 | In use, the CI's documentation job | Undocumented public API, also a missing `@param` or `@return`; its warnings break the build. Reported 60, all fixed (see "Documentation") |
 | Coverxygen 1.8.2 | In use, the CI's documentation job | The documentation coverage of the public API, with its badge; below 100% it breaks the build. Found 13 items that Doxygen didn't report, all fixed (see "Documentation") |
 
-Update this table, the one in the README and the analysis together.
+Update this table, the analysis and the README's table "Software quality" together. The README
+groups the tools by level (editor, pre-commit, build, tests, documentation, CI, services): a new
+tool goes in its level's row, and a discarded one moves to the "Tried and discarded" column with
+its reason in a few words.
 
 ## Scripts and CI
 

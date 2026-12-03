@@ -149,6 +149,8 @@ documentation on GitHub Pages. There is no continuous delivery yet: releases are
   its conventions).
 - **Plans:** [the roadmap](./docs/ROADMAP.md), and [the analyses](./docs/analysis/) of the options
   considered.
+- **Changes:** [CHANGELOG.md](./CHANGELOG.md), in the [Keep a Changelog](https://keepachangelog.com/)
+  format, with [Semantic Versioning](https://semver.org/).
 
 ## User interfaces
 
