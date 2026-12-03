@@ -1,0 +1,29 @@
+// The documentation of the namespaces, one per Clean Architecture layer: they are declared in many
+// headers, so it lives here (an input of Doxygen, see cmake/doxygen.cmake).
+
+/// @namespace coffee_shop
+/// @brief The CoffeeShop project: drink orders, laid out as Clean Architecture. Each layer has its
+/// own namespace inside this one.
+
+/// @namespace coffee_shop::domain
+/// @brief Domain layer: the beverages, the ingredients that decorate them (Decorator), and the
+/// factories, builders and director that create them (Factory, Builder). It depends on no other
+/// layer.
+
+/// @namespace coffee_shop::application
+/// @brief Application layer: the use cases (add, list and cancel orders), their output ports and
+/// the order repository interface. It depends only on the Domain.
+
+/// @namespace coffee_shop::interface_adapters
+/// @brief Interface adapters layer: the controller that runs the use cases, the presenter that
+/// writes their results as text, and the order repository.
+
+/// @namespace coffee_shop::interface_adapters::gateways
+/// @brief The data sources of the repository, e.g. on disk. Not implemented yet: storing the
+/// orders is parked.
+
+/// @namespace coffee_shop::infrastructure
+/// @brief Infrastructure layer, the outermost one: the user interfaces.
+
+/// @namespace coffee_shop::infrastructure::ui
+/// @brief The console user interface: the menus that read the user's choices from a stream.

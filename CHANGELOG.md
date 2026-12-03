@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (https://joset15.github.io/CoffeeShop/) after each merge into `develop`. The CI generates it on
   every pull request, and any Doxygen warning fails it. `python scripts/dev.py docs` and the
   `Docs` presets generate it locally, without Conan or clang-tidy.
+- The documentation coverage of the public API, measured with Coverxygen by `dev.py docs` and the
+  CI: in the job summary and as a README badge. Below 100% it fails. The namespaces are documented
+  (`docs/doxygen/namespaces.dox`).
 
 ### Changed
 

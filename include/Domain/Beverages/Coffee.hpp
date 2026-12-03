@@ -16,6 +16,7 @@ inline constexpr std::string_view CoffeeName = "Coffee";
 class Coffee : public IBeverage
 {
 public:
+  /// @brief Creates a plain coffee.
   Coffee() = default;
 
   [[nodiscard]] std::string getDescription() const override

@@ -15,6 +15,7 @@ inline constexpr std::string_view CocoaName = "Cocoa";
 class Cocoa : public IBeverage
 {
 public:
+  /// @brief Creates a cocoa.
   Cocoa() = default;
 
   [[nodiscard]] std::string getDescription() const override
