@@ -236,8 +236,21 @@ def command_docs(args, env):
     fresh = ["--fresh"] if args.fresh else []
     run(["cmake", "--workflow", "--preset", preset, *fresh], env)
     docs_dir = BUILD_DIR / preset / "docs"
+    write_libraries_graph(BUILD_DIR / preset, docs_dir, env)
     print_doc_coverage_summary(docs_dir, env)
     print(f"Documentation: {docs_dir / 'html' / 'index.html'}")
+
+
+def write_libraries_graph(build_dir, docs_dir, env):
+    """Draws the project's libraries and their links (`cmake --graphviz`, with the options of
+    cmake/CMakeGraphVizOptions.cmake) as html/libraries.svg, published with the documentation.
+    Without Graphviz (`dot`), it only writes the .dot file."""
+    dot_file = docs_dir / "libraries.dot"
+    run(["cmake", f"--graphviz={dot_file}", str(build_dir)], env)
+    if shutil.which("dot", path=env.get("PATH", env.get("Path"))) is None:
+        print("Graphviz (dot) not found: no libraries.svg.")
+        return
+    run(["dot", "-Tsvg", str(dot_file), "-o", str(docs_dir / "html" / "libraries.svg")], env)
 
 
 # The same version locally and in the CI (.github/workflows/ci.yml).
