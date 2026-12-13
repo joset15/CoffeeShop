@@ -168,7 +168,10 @@ def conan_install(config, env):
     if any(conan_generators_dir(config).glob(f"GTest-{config.lower()}-*-data.cmake")):
         return
     if shutil.which("conan", path=env.get("PATH", env.get("Path"))) is None:
-        raise DevError('Conan not found. Install Conan 1.x: python -m pip install "conan<2".')
+        raise DevError(
+            "Conan not found. Install Conan 1.x in a Python up to 3.11 (Conan 1 doesn't run on 3.12):"
+            ' python -m pip install "conan==1.61.0".'
+        )
     command = ["conan", "install", ".", "-s", f"build_type={config}", "--build=missing"]
     if not is_windows():
         # gcc's standard library has two ABIs. The one named "C++11" is gcc's default since gcc 5,

@@ -44,9 +44,9 @@ has the UML class diagram of each class.
 
 ## Getting started
 
-Requirements: CMake 3.30 or later (3.x), Ninja, Conan 1.x, Python 3.8 or later, and MSVC (Visual
-Studio 2022) on Windows or gcc 12 or later on Linux. clang-tidy 23 runs on every build. The details,
-for both systems, are in [the setup](./AGENTS.md#setup).
+Requirements: CMake 3.30 or later (3.x), Ninja, Python 3.11 or later, Conan 1.x (in a Python up to
+3.11), and MSVC (Visual Studio 2022) on Windows or gcc 12 or later on Linux. clang-tidy 23 runs on
+every build. The details, for both systems, are in [the setup](./AGENTS.md#setup).
 
 ```bash
 python scripts/dev.py test        # configure, build and run every test
@@ -71,7 +71,7 @@ UndefinedBehaviorSanitizer (Linux). The line coverage is measured on both system
 - **Naming:** classes `CamelCase`, functions and variables `camelBack`, members `m_` + `CamelCase`,
   namespaces `lower_case`. clang-tidy checks it, and a wrong name breaks the build.
 - **Format:** clang-format for C++ (Allman braces, 80 columns, includes grouped by layer), gersemi
-  and cmake-lint for CMake, and EditorConfig for every file.
+  and cmake-lint for CMake, ruff for Python, and EditorConfig for every file.
 - **Spelling:** codespell checks comments, documentation and also the words inside names.
 - **Static analysis:** clang-tidy 23 (about 490 checks, cognitive complexity at most 15, include
   what you use). Its findings break the build, and a noisy check is disabled with its reason, never
@@ -111,14 +111,12 @@ was kept or discarded: [docs/analysis/quality-tools.md](./docs/analysis/quality-
 | Level | In use | Tried and discarded |
 |---|---|---|
 | Editor and formatting | clang-format, gersemi (CMake), EditorConfig | |
-| Before committing (pre-commit) | Hygiene checks, codespell, cmake-lint, gersemi, clang-format, the GitHub Actions schemas | |
+| Before committing (pre-commit) | Hygiene checks, codespell, ruff (Python, with security rules), zizmor (security of the workflows), cmake-lint, gersemi, clang-format, the GitHub Actions schemas | actionlint (only found what five other tools find), gitleaks (found nothing; GitHub's push protection blocks known tokens) |
 | Build | Compiler warnings, clang-tidy 23, MSVC Code Analysis | cppcheck (nothing that clang-tidy misses), MSVC C++ Core Check (noise, no real bug), Lizard (low complexity; clang-tidy limits it) |
 | Tests | Unit, integration, architecture and end-to-end tests, sanitizers, line coverage (Codecov) | |
 | Documentation | Doxygen (warnings break the build), Coverxygen (100%) | |
 | CI (GitHub Actions) | All of the above, on Windows and Linux, on every pull request | |
 | Services | SonarQube Cloud, CodeQL, OpenSSF Scorecard, Dependabot | DeepSource (doubled SonarQube Cloud), Codacy (too many false positives), Semgrep (no C++ rules; to review with JavaScript) |
-
-More pre-commit hooks are being evaluated ([#57](https://github.com/joset15/CoffeeShop/issues/57)).
 
 ## Continuous integration
 
@@ -130,11 +128,12 @@ documentation on GitHub Pages. There is no continuous delivery yet: releases are
 ## Security and supply chain
 
 - **Code scanning:** CodeQL (C++, Python and the workflows) and SonarQube Cloud.
-- **Dependencies:** Dependabot alerts, and a monthly pull request that updates the GitHub Actions.
+- **Dependencies:** Dependabot alerts, and a monthly pull request that updates the GitHub Actions,
+  with versions published at least a week before.
 - **Secrets:** secret scanning, with push protection.
 - **The workflows:** every action pinned by commit SHA, read-only tokens except the job that
-  publishes the documentation, tools installed with exact versions, and Doxygen's binary checked
-  against its SHA256.
+  publishes the documentation, no token left in the checkouts, tools installed with exact versions,
+  and Doxygen's binary checked against its SHA256. zizmor audits them before each commit.
 - **Practices:** OpenSSF Scorecard (badge above).
 - **SBOM:** planned with the migration to Conan 2 and the Qt frontend, attached to each release:
   see [the analysis](./docs/analysis/sbom.md).

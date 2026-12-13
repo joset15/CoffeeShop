@@ -30,9 +30,13 @@ The reference depends on the code:
 | Lizard 1.26.1 | Complexity metrics | **Discarded** (2026-11) | Low complexity; clang-tidy's cognitive complexity is enforced instead (threshold 15) |
 | Dependency graph and Dependabot alerts | Known vulnerabilities in the dependencies GitHub can read | **In use** (2026-11) | Today it only sees the actions; more useful with JavaScript dependencies |
 | Codecov | Coverage service, with badges | In use (2026-11) | Both systems' reports, one flag each; see "Scripts and CI" in `AGENTS.md` |
-| codespell 2.3.0 | Spelling, a pre-commit hook | **In use** (2026-11) | One misspelling, inside a name; it only finds those when names are split into words; see its section |
+| codespell 2.4.3 | Spelling, a pre-commit hook | **In use** (2026-11) | One misspelling, inside a name; it only finds those when names are split into words; see its section |
 | Doxygen 1.18 | Documentation of the public API, a CI job | **In use** (2026-12) | 60 warnings when they were enabled, all fixed; now they break the build; see its section |
 | Coverxygen 1.8.2 | Documentation coverage, a CI job | **In use** (2026-12) | 13 items that Doxygen didn't report, all fixed; below 100% it breaks the build; see its section |
+| ruff 0.17.7 | Python lint, with security rules, and format; a pre-commit hook | **In use** (2026-12) | One real finding in `dev.py`; 8 of the probe's 9 Python defects, as Codacy, with two rules ignored for its false positives; see "pre-commit hooks for Python and the workflows" |
+| zizmor 1.33.1 | Security of the workflows, a pre-commit hook | **In use** (2026-12) | 7 real findings that no other tool reported (persisted credentials, Dependabot without a cooldown), all fixed; see the same section |
+| actionlint 1.7.12 | Workflow lint, a pre-commit hook | **Discarded** (2026-12) | Nothing in the real workflows; in the probe, only the injection that five other tools find |
+| gitleaks 8.30.1 | Secrets, a pre-commit hook | **Discarded** (2026-12) | Nothing in the code or its history, nor the probe's passwords; GitHub's push protection already blocks known tokens |
 
 ## cppcheck 2.10
 
@@ -297,7 +301,7 @@ folders of their own, with clang-tidy and ccache off, leaving out external heade
   went from its default threshold (25) to **15** in `.clang-tidy`. The highest today is 6 (`run`, in
   `main.cpp`). SonarQube Cloud also shows the complexity of each function.
 
-## codespell 2.3.0
+## codespell
 
 **In use**, as a pre-commit hook (so also in the CI's pre-commit job). It checks the spelling of
 every text file against a list of common misspellings; it isn't a dictionary of valid words, so it
@@ -306,10 +310,11 @@ doesn't report unknown names.
 - **Integration:** the hook from `codespell-project/codespell`, with its settings in `.codespellrc`
   and the valid words in `.codespell-ignore-words.txt` (see "Lint / pre-commit" in `AGENTS.md`).
   About 1.5 seconds over the repository.
-- **Version:** `v2.3.0`, not the latest `v2.4.3`: from `v2.4` it needs Python 3.9 or later, and
-  pre-commit builds the hook's environment with the Python that runs it, 3.8 on the owner's machine.
-  Updating that Python is an idea in the roadmap.
-- **How it was measured** (2026-11-20), over the 200 text files that pre-commit checks:
+- **Version:** `v2.4.3` since 2026-12 (#57). Until then it was pinned to `v2.3.0`: from `v2.4` it
+  needs Python 3.9 or later, and pre-commit builds the hook's environment with the Python that runs
+  it, which was 3.8 on the owner's machine until it moved to 3.12. `v2.4.3` found nothing new.
+- **How it was measured** (2026-11-20, with `v2.3.0`), over the 200 text files that pre-commit
+  checks:
 
   | Settings | Findings |
   |---|---|
@@ -525,3 +530,117 @@ unknown, and it doesn't analyze workflows.
   password (C9); only Codacy reported the duplicated code (C10).
 - **Reconsider** Codacy (tuned) or DeepSource if the project's Python grows, e.g. with a Python
   frontend or more scripts.
+- The gaps that were left, Python and the secrets, were measured next with pre-commit hooks (see
+  the next section).
+
+## pre-commit hooks for Python and the workflows (#57)
+
+The comparison above left gaps that a pre-commit hook could close before each commit, without one
+more service: Python, where SonarQube Cloud found 1 of the 9 defects; the workflows, checked before
+they reach the CI; and the secrets, as no tool found the hard-coded passwords (C9, P1). Four
+candidates were measured (2026-12) with a temporary pre-commit configuration, on the real code and
+on the defects of the probe pull request (#55), restored as untracked files and deleted afterwards.
+
+| Hook | Real code | The probe's defects | Decision |
+|---|---|---|---|
+| ruff 0.17.7, its default rules | 1, real | 3/9 in Python (P6, P7, P9) | |
+| ruff, plus the `S` and `B` rules | 4 more, false | **8/9** in Python (all but P8) | **In use**, with two rules ignored |
+| zizmor 1.33.1 | 15: 7 real, fixed | 3/5 in the workflows (W2, W3, W4) | **In use** |
+| actionlint 1.7.12 | 0 | 1/5 in the workflows (W4) | **Discarded** |
+| gitleaks 8.30.1 | 0, also in the 237 commits of the history | 0/2 passwords (C9, P1) | **Discarded** |
+
+### ruff 0.17.7
+
+**In use**, as two pre-commit hooks (`ruff-check` and `ruff-format`), so also in the CI's
+pre-commit job. It lints and formats the project's Python, today only `scripts/dev.py`.
+
+- **Integration:** `astral-sh/ruff-pre-commit`, a wheel, under a second. Its settings are in
+  `ruff.toml`, at the root: Python 3.11 (`target-version`), 100 columns as the CMake files (its
+  default is 88), and its default rules plus `S` (flake8-bandit, security) and `B`
+  (flake8-bugbear, likely bugs).
+- **How it was measured:**
+
+  | Rules | `scripts/dev.py` | The probe (9 Python defects) |
+  |---|---|---|
+  | Default | 1, real: `import xml.etree.ElementTree as ElementTree` instead of `from xml.etree import ElementTree` (`PLR0402`). Fixed | 3/9: the bare `except:` (P6), the mutable default argument (P7) and the unused variable (P9) |
+  | Plus `S` and `B` | 4 more, all false, the same as Codacy's: the `shell=True` that calls `vcvars64.bat` (`S602`), two `subprocess` calls (`S603`), and the XML parsing of `cobertura.xml` (`S314`) | **8/9**, as Codacy: also the password (P1), `shell=True` (P2), `eval` (P3), `pickle` (P4) and MD5 (P5). Only the path traversal (P8) escapes |
+
+  `ruff format` reformatted `dev.py` mechanically: at 100 columns it splits the long argument
+  lists, one per line.
+- **Decisions:**
+  - The `S` and `B` rules: with them it finds what Codacy found, before the commit. Their false
+    positives are ignored with a reason, rather than dropping the rules:
+    - `S603` and `S314` in `ruff.toml`: every `subprocess` call reports `S603`, and `dev.py` only
+      runs its own commands, built from its constants; the only XML it reads is the
+      `cobertura.xml` that the project's coverage tools write (`defusedxml` would break the rule
+      that `dev.py` uses only the standard library).
+    - `S602` only on its line, with `# noqa: S602` and the reason in a comment: a `.bat` file only
+      runs through the shell. A new `shell=True` is still reported. ruff reports it on the line
+      of `subprocess.run(`, not on the one with `shell=True`, so the `noqa` goes there.
+  - `dev.py`'s minimum Python goes from 3.8 to **3.11**, the CI's (3.11 in the setup actions, 3.12
+    in the documentation and pre-commit jobs), now that the owner's machine has 3.12; ruff checks
+    it through `target-version`.
+  - The line length (`E501`) isn't checked: the formatter keeps the code at 100 columns, and two
+    strings are longer.
+- **Compared with the services:** in Python it found as much as Codacy (8/9) without its noise,
+  once the two rules are ignored, and closes the gap that SonarQube Cloud leaves (1/9).
+
+### zizmor 1.33.1
+
+**In use**, as a pre-commit hook. It audits the security of the GitHub Actions workflows, the
+composite actions and Dependabot's settings.
+
+- **Integration:** `zizmorcore/zizmor-pre-commit`, a wheel, 1 or 2 seconds. It runs offline:
+  without a GitHub token, the audits that query GitHub (e.g. actions with known vulnerabilities)
+  don't run; Dependabot covers those. Its settings are in `.github/zizmor.yml`.
+- **How it was measured:** 15 findings in the real code (and 4 more that it filters out by
+  default, as "suppressed"):
+
+  | Finding | Count | Real? | What was done |
+  |---|---|---|---|
+  | `artipacked`: `actions/checkout` without `persist-credentials: false`, in `ci.yml` | 6 | Yes, a low risk: the token stays in `.git/config` during the job, where any later step can read it | `persist-credentials: false` in the six: no job pushes. `scorecard.yml` already had it |
+  | `dependabot-cooldown`: Dependabot proposes a version the day it is published | 1 | Yes | `cooldown` of 7 days: a malicious version that is withdrawn soon never reaches the CI |
+  | `github-env`: writes to `GITHUB_ENV` in the two setup actions | 4 | No: the values are constant paths (`$RUNNER_TEMP/...`), not data from the pull request | Ignored on each line, `# zizmor: ignore[github-env]`, with the reason in a comment. In a composite action, a finding can only be ignored inline |
+  | `self-repository`: use GitHub's new syntax for local actions (`$/...` instead of `./...`) | 4 | No: a suggestion, not a risk | Disabled in `.github/zizmor.yml`: its documentation doesn't confirm the syntax for local composite actions such as `.github/actions/setup-*`. Review it before using it |
+
+  In the probe's workflow: 3/5, the action pinned by tag (W2), `pull_request_target` checking out
+  the pull request (W3) and the injection of the title (W4), plus the persisted credentials of its
+  checkout. It missed `permissions: write-all` (W1) and `curl ... | bash` (W5), which OpenSSF
+  Scorecard and SonarQube Cloud find.
+- **Decision:** kept. It is the only tool that found something real in the workflows as they were:
+  CodeQL, OpenSSF Scorecard and SonarQube Cloud had reported neither the persisted credentials nor
+  the missing cooldown. And it checks before the commit, where the others answer after the push.
+
+### actionlint 1.7.12
+
+**Discarded** (2026-12).
+
+- **Integration:** the hook from `rhysd/actionlint`, written in Go: the first time, pre-commit
+  downloads Go and builds it (a few minutes). It checks the workflows' syntax, expressions and
+  types, and the `run:` scripts with shellcheck if it is on `PATH`; its hook doesn't bring
+  shellcheck, so it ran without it.
+- **How it was measured:** nothing in the real workflows. In the probe, 1/5: the injection of the
+  pull request's title (W4).
+- **Why it was discarded:** it found nothing real, and the only defect of the probe that it found,
+  W4, is also found by CodeQL, SonarQube Cloud, Codacy, OpenSSF Scorecard and zizmor. The structure
+  of the workflows is already checked against their schemas (`check-jsonschema`).
+- **Reconsider it** if the workflows grow, e.g. with the releases' continuous delivery (`v0.8.0`),
+  and with shellcheck for their scripts.
+
+### gitleaks 8.30.1
+
+**Discarded** (2026-12).
+
+- **Integration:** the hook from `gitleaks/gitleaks`, written in Go as actionlint. The hook only
+  scans the staged changes (`--staged`), so it only makes sense installed as a git hook; with
+  `pre-commit run --all-files`, as the project runs it by hand and in the CI, it has nothing to
+  scan.
+- **How it was measured:** by hand, `gitleaks git` over the whole history (237 commits) and
+  `gitleaks dir` over the working tree: no leaks. In the probe, 0/2: neither the C++ password (C9)
+  nor the Python one (P1). It looks for known token formats and high-entropy strings, not for
+  generic passwords; ruff's `S105` finds P1.
+- **Why it was discarded:** it found nothing, and GitHub's secret scanning, with push protection,
+  already blocks the tokens of known formats before they reach the repository. Its hook would also
+  break the rule of running pre-commit by hand.
+- **Reconsider it** if the hooks are ever installed as git hooks (e.g. for the commit messages, an
+  idea in the roadmap).

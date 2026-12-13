@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The documentation coverage of the public API, measured with Coverxygen by `dev.py docs` and the
   CI: in the job summary and as a README badge. Below 100% it fails. The namespaces are documented
   (`docs/doxygen/namespaces.dox`).
+- ruff (lint, with security rules, and format of the Python code) and zizmor (the security of the
+  GitHub Actions workflows), as pre-commit hooks, with their settings in `ruff.toml` and
+  `.github/zizmor.yml`. actionlint and gitleaks were tried and discarded; the reasons are in
+  `docs/analysis/quality-tools.md`.
 
 ### Changed
 
@@ -46,6 +50,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   warnings, quality tools by level, CI, security and supply chain, documentation and roadmap.
 - `docs/README_development.md` shows the real folders, the libraries' graph and where the class
   diagrams are, instead of a planned layout. The old class diagram is no longer maintained.
+- codespell 2.4.3 (it was 2.3.0, which still ran on Python 3.8).
+- `scripts/dev.py` needs Python 3.11 or later (it was 3.8), and is formatted by ruff. Conan 1 stays
+  in a Python up to 3.11: it doesn't run on 3.12.
+- The CI's checkouts don't keep the token in `.git/config` (`persist-credentials: false`), and
+  Dependabot only proposes versions published at least 7 days before.
 
 ### Removed
 

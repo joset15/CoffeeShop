@@ -153,9 +153,10 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
 - Migrate to Conan 2, which also allows GoogleTest 1.16 or later, and is published as a wheel: the
   CI could then install every tool with `--only-binary :all:` (SonarQube Cloud's `S8541`, accepted
   for Conan 1), and generate the SBOM in CycloneDX by itself (`conan.tools.sbom`, see
-  [the SBOM analysis](analysis/sbom.md)). Postponed because the owner still uses Conan 1 in other
-  projects; to do at the latest with the Qt frontend (`v0.10.0`), when there are dependencies to
-  declare.
+  [the SBOM analysis](analysis/sbom.md)). It also runs on Python 3.12 or later: Conan 1 doesn't
+  (`No module named 'imp'`, a module that 3.12 removed), so it stays in a Python up to 3.11. Postponed
+  because the owner still uses Conan 1 in other projects; to do at the latest with the Qt frontend
+  (`v0.10.0`), when there are dependencies to declare.
 - `std::span<const Ingredient>` instead of `const std::vector<Ingredient> &` in the signatures that
   take ingredients.
 - `static_assert` that the `ConsoleMenu` tables cover every value of their enum.
@@ -175,10 +176,6 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   pushes and deletions. It protects the owner from mistakes and raises OpenSSF Scorecard's
   Branch-Protection (3/10). Without required approvals: the only developer can't approve their own
   pull requests (see `docs/analysis/quality-tools.md`).
-- Update the owner's Python, 3.8 (end of life since October 2024), to a supported version, and
-  pre-commit with it. Then the codespell hook can move to `v2.4` (it needs 3.9 or later), and the
-  local pre-commit to the CI's 4.x (it needs 3.11). `scripts/dev.py` must stay compatible with 3.8
-  until then. Check that the tools installed in that Python (Conan 1.61, ...) work in the new one.
 - Register the project at https://www.bestpractices.dev (OpenSSF Best Practices, free): a
   self-assessment with its own badge, which Scorecard's CII-Best-Practices check looks for.
 - Conventional Commits (`feat: ...`, `fix: ...`, `docs: ...`) instead of today's one sentence in
