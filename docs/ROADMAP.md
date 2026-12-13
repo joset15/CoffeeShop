@@ -29,17 +29,19 @@ Each version has a milestone on GitHub with the same name. See "Versions and rel
 |---|---|---|
 | `v0.6.0` | Linux: gcc build, tests, coverage and sanitizers, locally and in the CI | |
 | `v0.7.0` | Visible quality and developer documentation: GitHub apps, README badges, README and Doxygen | `v0.6.0` |
-| `v0.8.0` | Fuzzing and C++23 | `v0.6.0` |
-| `v0.9.0` | Qt frontend | `v0.6.0`, and preferably `v0.8.0` |
-| `v0.10.0` | Sciter frontend, if it is still worth doing after Qt | `v0.9.0` |
+| `v0.8.0` | ADRs and continuous delivery: architecture decision records, and releases built by the CI | `v0.7.0` |
+| `v0.9.0` | Fuzzing and C++23 | `v0.6.0`, and preferably `v0.8.0` (its changes are decided with ADRs) |
+| `v0.10.0` | Qt frontend | `v0.6.0`, and preferably `v0.9.0` |
+| `v0.11.0` | Sciter frontend, if it is still worth doing after Qt | `v0.10.0` |
 | `v1.0.0` | Multiplatform, with its frontends | the above |
 
 ```mermaid
 flowchart LR
     Linux["v0.6.0<br/>Linux"] --> Quality["v0.7.0<br/>Quality and docs"]
-    Quality --> Fuzzing["v0.8.0<br/>Fuzzing and C++23"]
-    Fuzzing --> Qt["v0.9.0<br/>Qt"]
-    Qt --> Sciter["v0.10.0<br/>Sciter (maybe)"]
+    Quality --> Delivery["v0.8.0<br/>ADRs and delivery"]
+    Delivery --> Fuzzing["v0.9.0<br/>Fuzzing and C++23"]
+    Fuzzing --> Qt["v0.10.0<br/>Qt"]
+    Qt --> Sciter["v0.11.0<br/>Sciter (maybe)"]
     Sciter --> One["v1.0.0"]
 ```
 
@@ -66,6 +68,30 @@ flowchart LR
   the alternative.
 - Measure the documentation coverage with Coverxygen on the public API, and show it as a badge (for
   example from a Gist and shields.io, as Codecov doesn't measure documentation).
+- The README shows the tools as DevSecOps categories, **one table per language** (and a first one
+  for the whole repository): category, the tool in the CI, the tool in the editor (Visual Studio
+  2022/2026, VS Code) and notes. A planned language gets one line until it arrives, and its table
+  then. How to set up each editor goes in its own document. The full inventory, with the gaps,
+  stays in `docs/analysis/quality-tools.md`.
+
+### ADRs and continuous delivery
+
+- It comes before Fuzzing and C++23, so that the changes of that version are decided with ADRs, and
+  before the first frontend, so that there is a release workflow to ship it.
+- ADRs in `docs/adr/`, one file per decision, in the MADR format (Markdown, with the options
+  considered, as `docs/analysis/` already does). `AGENTS.md` keeps the rules (what to do), shorter,
+  with a link to the ADR that explains why. The first ADRs record decisions already taken: the
+  layers and their dependency rule, ownership and dependency injection (no singletons, `main()` as
+  the composition root), one output port per use case and no input ports, clang-tidy as the
+  reference and zero warnings, CMake 3 with Conan 1, SonarQube Cloud as the only analysis service,
+  and the documentation pipeline.
+- Releases: a workflow that, on a pushed tag, builds Release on Windows and Linux and publishes the
+  GitHub Release with an archive per system (the executable, its SHA256 and a short README with its
+  requirements). To decide: the Visual C++ runtime on Windows (static `/MT` or the redistributable),
+  the unsigned executable (SmartScreen), and the glibc version on Linux (build on an older
+  distribution, or link `libstdc++` statically). Sign the build's provenance
+  (`actions/attest-build-provenance`), which raises Scorecard's Signed-Releases and Packaging. The
+  SBOM joins the release with the migration to Conan 2 (see [the SBOM analysis](analysis/sbom.md)).
 
 ### Fuzzing and C++23
 
@@ -77,17 +103,24 @@ flowchart LR
 - With C++23, `OrderRepository::describeOrders()` and its test double (`FakeOrderRepository`) can
   build the vector with `std::views::transform` and `std::ranges::to` instead of a raw loop: cppcheck
   suggested it (`useStlAlgorithm`), and with C++20's `std::ranges::transform` it isn't clearer.
+- The injected dependencies are kept as private pointers (17 members in 10 classes), because a
+  reference member can't be reassigned (clang-tidy forbids it). `std::reference_wrapper` would say
+  that they are never null and not owned, at no cost, with `.get()` to reach them. Decide it with an
+  ADR, and then change every class at once.
 
 ### Frontends
 
 - Each frontend is a new CMake app under `apps/`, with its UI in Infrastructure and its presenters
   in InterfaceAdapters. The legacy Qt files are replaced, not patched.
-- Choose between Qt Widgets and QML when planning `v0.9.0`.
+- Choose between Qt Widgets and QML when planning `v0.10.0`, with an ADR.
 - With the first frontend that has JavaScript (QML, or Sciter's HTML and JavaScript), review the
   analyzers for it: Semgrep was discarded for C++ but has many JavaScript rules, CodeQL already
   covers it, and `qmllint` (from Qt) checks the `.qml` files (see `docs/analysis/quality-tools.md`).
+- Each new language gets its tools and its table in the README: QML (qmlformat, qmllint, Qt Quick
+  Test), JavaScript (Prettier, ESLint, CodeQL, SonarQube Cloud) and HTML and CSS (Prettier,
+  Stylelint).
 - Qt is the first dependency that ships with the app, under the LGPL (or a commercial license): at
-  the latest with `v0.9.0`, each release declares its components and licenses in an SBOM (see
+  the latest with `v0.10.0`, each release declares its components and licenses in an SBOM (see
   [the analysis](analysis/sbom.md)).
 
 ### CI and services
@@ -112,8 +145,6 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
 
 - More UIs and platforms, see [the analysis](analysis/ui-and-platforms.md): a text-based UI, a UI for
   IoT and low-power devices, macOS and Android.
-- A workflow that publishes the GitHub Release when a tag is pushed, with the SBOM attached and
-  signed (`actions/attest-sbom`, see [the SBOM analysis](analysis/sbom.md)).
 - Install the tools the CI takes from pip with their hashes: requirements files with exact versions
   and `--require-hashes`, kept up to date by hand or with `pip-compile --generate-hashes`. It would
   raise OpenSSF Scorecard's Pinned-Dependencies (7/10 today, see `docs/analysis/quality-tools.md`).
@@ -123,7 +154,7 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   CI could then install every tool with `--only-binary :all:` (SonarQube Cloud's `S8541`, accepted
   for Conan 1), and generate the SBOM in CycloneDX by itself (`conan.tools.sbom`, see
   [the SBOM analysis](analysis/sbom.md)). Postponed because the owner still uses Conan 1 in other
-  projects; to do at the latest with the Qt frontend (`v0.9.0`), when there are dependencies to
+  projects; to do at the latest with the Qt frontend (`v0.10.0`), when there are dependencies to
   declare.
 - `std::span<const Ingredient>` instead of `const std::vector<Ingredient> &` in the signatures that
   take ingredients.
@@ -172,3 +203,19 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
 - Mark the leaf classes `final` (concrete builders, ingredient decorators) to say that they aren't
   meant to be derived from. gcc's `-Wsuggest-final-*` points at some of them, but it was left out
   because it also points at classes that have subclasses.
+- Tests for `scripts/dev.py` (e.g. with pytest): the CI runs it on every pull request, and it has no
+  tests.
+- markdownlint, if it finds something relevant in the documentation.
+- Trivy (vulnerabilities, secrets, misconfiguration, licenses, SBOM): little to scan today, with no
+  containers or infrastructure as code, and the same lack of data for Conan's dependencies as OSV
+  (see [the SBOM analysis](analysis/sbom.md)). In the comparison of #49, Codacy ran it and it found
+  none of the planted secrets. Review it if the releases are published as container images, or to
+  scan the SBOM.
+- Crash reports from the apps: GlitchTip (open source and compatible with Sentry; hosted, with a
+  free plan, or self-hosted) and the `sentry-native` SDK (in ConanCenter). To check: how GlitchTip
+  handles native crash dumps (minidumps) and their symbols. Opt-in, for privacy. More useful with
+  the Qt frontend than with the console.
+- Requirements traceability: StrictDoc (requirements in text, linked to the code and the tests,
+  published as HTML), compared with Doorstop, sphinx-needs, OpenFastTrace, or simply requirement ids
+  in the tests' names. A natural first candidate: the table of ingredient rules, already tested row
+  by row.

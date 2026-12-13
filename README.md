@@ -92,7 +92,7 @@ How modern C++ and the tools reduce the memory risks:
   UndefinedBehaviorSanitizer.
 - **The MSVC debug heap:** `main()` turns on the CRT leak check in Debug builds.
 - **Not used today:** ThreadSanitizer (the project has no threads yet, and MSVC has none), and
-  fuzzing (planned for `v0.8.0`).
+  fuzzing (planned for `v0.9.0`).
 
 ## Zero warnings
 
@@ -157,8 +157,8 @@ documentation on GitHub Pages. There is no continuous delivery yet: releases are
 | Interface | Status |
 |---|---|
 | Console | Done |
-| Qt (Widgets or QML) | Planned (`v0.9.0`) |
-| Sciter | Planned (`v0.10.0`), if it is still worth it after Qt |
+| Qt (Widgets or QML) | Planned (`v0.10.0`) |
+| Sciter | Planned (`v0.11.0`), if it is still worth it after Qt |
 | Advanced console (TUI), IoT, macOS, Android | Ideas, see [the analysis](./docs/analysis/ui-and-platforms.md) |
 
 ## Roadmap
@@ -167,16 +167,13 @@ documentation on GitHub Pages. There is no continuous delivery yet: releases are
 |---|---|
 | `v0.6.0` | Linux build (released) |
 | `v0.7.0` | Visible quality and developer documentation |
-| `v0.8.0` | Fuzzing and C++23 |
-| `v0.9.0` | Qt frontend |
+| `v0.8.0` | Architecture decision records (ADRs), and releases built by the CI |
+| `v0.9.0` | Fuzzing and C++23 |
+| `v0.10.0` | Qt frontend |
 | `v1.0.0` | Multiplatform, with its frontends |
 
 See [docs/ROADMAP.md](./docs/ROADMAP.md) and the
 [milestones](https://github.com/joset15/CoffeeShop/milestones).
-
-## Security
-
-To report a vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## License
 
