@@ -39,7 +39,8 @@ runs:
     - name: Install LLVM 23 (clang-tidy)
       if: inputs.llvm == 'true'
       shell: pwsh
-      run: |
+      # The value written to GITHUB_ENV is a constant path, not data from the pull request.
+      run: | # zizmor: ignore[github-env]
         $target = Join-Path $env:RUNNER_TEMP "llvm"
         python -m pip install --disable-pip-version-check --no-deps --target $target "clang-tidy==23.1.4"
         "LLVM_TOOLS_DIR=$(Join-Path $target 'clang_tidy\data\bin')" >> $env:GITHUB_ENV
@@ -52,7 +53,8 @@ runs:
     # ccache only caches the compiler; clang-tidy still runs on every file.
     - name: Install ccache
       shell: pwsh
-      run: |
+      # The value written to GITHUB_ENV is a constant path, not data from the pull request.
+      run: | # zizmor: ignore[github-env]
         choco install ccache --yes --no-progress
         "CCACHE_DIR=$(Join-Path $env:RUNNER_TEMP 'ccache')" >> $env:GITHUB_ENV
 

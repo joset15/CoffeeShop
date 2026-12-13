@@ -53,11 +53,25 @@ repos:
       - id: check-illegal-windows-names # Check for files that cannot be created on Windows.
 
   # Spelling of comments, documentation and names. Its settings are in .codespellrc, so running
-  # codespell by hand gives the same result. v2.4 needs Python 3.9 or later (see docs/ROADMAP.md).
+  # codespell by hand gives the same result.
   - repo: https://github.com/codespell-project/codespell
-    rev: v2.3.0
+    rev: v2.4.3
     hooks:
       - id: codespell
+
+  # Python (scripts/dev.py): lint, with security rules, and format. Its settings are in ruff.toml.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
+  # The security of the GitHub Actions workflows, composite actions and Dependabot settings.
+  # Offline: without a token, some of its online audits don't run. Settings: .github/zizmor.yml.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
 
   # The GitHub Actions workflows, composite actions and Dependabot settings, against their schemas.
   - repo: https://github.com/python-jsonschema/check-jsonschema

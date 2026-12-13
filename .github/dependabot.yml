@@ -8,6 +8,10 @@ updates:
     target-branch: develop
     schedule:
       interval: monthly
+    # Wait a week after a release before proposing it: a malicious version that is soon withdrawn
+    # never reaches the CI (zizmor: dependabot-cooldown).
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ["*"]

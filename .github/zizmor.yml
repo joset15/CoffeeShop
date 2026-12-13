@@ -1,0 +1,9 @@
+# zizmor's settings (the security of the GitHub Actions workflows, through the pre-commit hook). See
+# docs/analysis/quality-tools.md. A finding in a composite action can only be ignored inline, with a
+# "# zizmor: ignore[rule]" comment and its reason.
+rules:
+  # It suggests GitHub's new "self-repository" syntax ("$/..." instead of "./...") for local actions.
+  # Not a security risk, and its documentation doesn't confirm the syntax for local composite
+  # actions such as .github/actions/setup-*: review it before using it.
+  self-repository:
+    disable: true

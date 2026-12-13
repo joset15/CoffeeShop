@@ -17,9 +17,9 @@ import platform
 import shutil
 import subprocess
 import sys
-import xml.etree.ElementTree as ElementTree
 from importlib import metadata
 from pathlib import Path
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD_DIR = ROOT / "build"
@@ -70,16 +70,31 @@ def visual_studio_environment():
     if not vswhere.exists():
         raise DevError(f"Visual Studio not found ({vswhere} is missing).")
     installation = subprocess.run(
-        [str(vswhere), "-latest", "-products", "*", "-requires",
-         "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"],
-        capture_output=True, text=True, check=False,
+        [
+            str(vswhere),
+            "-latest",
+            "-products",
+            "*",
+            "-requires",
+            "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+            "-property",
+            "installationPath",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     ).stdout.strip()
     vcvars = Path(installation) / "VC" / "Auxiliary" / "Build" / "vcvars64.bat"
     if not installation or not vcvars.exists():
         raise DevError("No Visual Studio with the C++ x64 tools was found.")
 
-    result = subprocess.run(
-        f'"{vcvars}" >nul && set', shell=True, capture_output=True, text=True, check=False,
+    # A .bat file only runs through the shell; the command is built from vswhere's own path.
+    result = subprocess.run(  # noqa: S602
+        f'"{vcvars}" >nul && set',
+        shell=True,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if result.returncode != 0:
         raise DevError(f"{vcvars} failed.")
@@ -153,7 +168,7 @@ def conan_install(config, env):
     if any(conan_generators_dir(config).glob(f"GTest-{config.lower()}-*-data.cmake")):
         return
     if shutil.which("conan", path=env.get("PATH", env.get("Path"))) is None:
-        raise DevError("Conan not found. Install Conan 1.x: python -m pip install \"conan<2\".")
+        raise DevError('Conan not found. Install Conan 1.x: python -m pip install "conan<2".')
     command = ["conan", "install", ".", "-s", f"build_type={config}", "--build=missing"]
     if not is_windows():
         # gcc's standard library has two ABIs. The one named "C++11" is gcc's default since gcc 5,
@@ -270,12 +285,14 @@ def check_coverxygen():
         version = None
     if version != COVERXYGEN_VERSION:
         found = f"version {version} is installed" if version else "it isn't installed"
-        raise DevError(f"Coverxygen {COVERXYGEN_VERSION} is needed in {sys.executable}, but {found}. "
-                       "Install it with:\n"
-                       f'  "{sys.executable}" -m pip install --only-binary :all: '
-                       f'"coverxygen=={COVERXYGEN_VERSION}"\n'
-                       "On Linux, where the system's Python may refuse pip, run dev.py from a virtual "
-                       "environment that has it.")
+        raise DevError(
+            f"Coverxygen {COVERXYGEN_VERSION} is needed in {sys.executable}, but {found}. "
+            "Install it with:\n"
+            f'  "{sys.executable}" -m pip install --only-binary :all: '
+            f'"coverxygen=={COVERXYGEN_VERSION}"\n'
+            "On Linux, where the system's Python may refuse pip, run dev.py from a virtual "
+            "environment that has it."
+        )
 
 
 def print_doc_coverage_summary(docs_dir, env):
@@ -293,8 +310,15 @@ def print_doc_coverage_summary(docs_dir, env):
         print(f"  {kind:<10} {counts['documented_symbol_count']:>4} of {counts['symbol_count']}")
 
     # The badge: a shields.io "endpoint" JSON, published with the site.
-    color = ("brightgreen" if percent >= 100 else "green" if percent >= 90
-             else "yellow" if percent >= 75 else "red")
+    color = (
+        "brightgreen"
+        if percent >= 100
+        else "green"
+        if percent >= 90
+        else "yellow"
+        if percent >= 75
+        else "red"
+    )
     message = f"{percent:.1f}".rstrip("0").rstrip(".") + "%"
     badge = {"schemaVersion": 1, "label": "doc coverage", "message": message, "color": color}
     (docs_dir / "html" / "doc-coverage.json").write_text(json.dumps(badge) + "\n", encoding="utf-8")
@@ -302,18 +326,25 @@ def print_doc_coverage_summary(docs_dir, env):
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as file:
-            file.write("### Documentation coverage\n\n| Public API | Documented | Total |\n"
-                       f"|---|---|---|\n| **{percent:.1f}%** | {documented} | {total} |\n")
+            file.write(
+                "### Documentation coverage\n\n| Public API | Documented | Total |\n"
+                f"|---|---|---|\n| **{percent:.1f}%** | {documented} | {total} |\n"
+            )
 
     # As Doxygen's warnings: nothing undocumented gets in. Coverxygen also sees what Doxygen doesn't
     # report, e.g. a defaulted constructor or a namespace without a comment.
     if documented < total:
         details = run_coverxygen(docs_dir, "json-v3", env)
-        missing = [f"  {Path(file).relative_to(ROOT).as_posix()}:{item['line']}: {item['symbol']}"
-                   for file, items in sorted(details["files"].items())
-                   for item in items if not item["documented"]]
-        raise DevError(f"{total - documented} item(s) of the public API have no documentation:\n"
-                       + "\n".join(missing))
+        missing = [
+            f"  {Path(file).relative_to(ROOT).as_posix()}:{item['line']}: {item['symbol']}"
+            for file, items in sorted(details["files"].items())
+            for item in items
+            if not item["documented"]
+        ]
+        raise DevError(
+            f"{total - documented} item(s) of the public API have no documentation:\n"
+            + "\n".join(missing)
+        )
 
 
 def run_coverxygen(docs_dir, output_format, env):
@@ -322,10 +353,30 @@ def run_coverxygen(docs_dir, output_format, env):
     output = docs_dir / f"doc-coverage-{output_format}.json"
     # The XML paths start in include/ (Doxygen's STRIP_FROM_PATH), so it is the source folder.
     # "std" comes from Doxygen's STL support; its file is "[STL]".
-    run([sys.executable, "-m", "coverxygen", "--xml-dir", str(docs_dir / "xml"),
-         "--src-dir", str(include_dir), "--prefix", str(include_dir), "--exclude", r".*\[STL\]",
-         "--scope", "public,protected", "--kind", DOC_COVERAGE_KINDS,
-         "--format", output_format, "--output", str(output)], env)
+    run(
+        [
+            sys.executable,
+            "-m",
+            "coverxygen",
+            "--xml-dir",
+            str(docs_dir / "xml"),
+            "--src-dir",
+            str(include_dir),
+            "--prefix",
+            str(include_dir),
+            "--exclude",
+            r".*\[STL\]",
+            "--scope",
+            "public,protected",
+            "--kind",
+            DOC_COVERAGE_KINDS,
+            "--format",
+            output_format,
+            "--output",
+            str(output),
+        ],
+        env,
+    )
     return json.loads(output.read_text(encoding="utf-8"))
 
 
@@ -334,8 +385,20 @@ def command_msbuild(args, env):
     windows_only("msbuild")
     configs = CONFIGS if args.config is None else (args.config,)
     for config in configs:
-        run(["msbuild", "CoffeeShop.vcxproj", "/t:Rebuild", f"/p:Configuration={config}",
-             "/p:Platform=x64", "/m", "/nologo", "/v:minimal", "/warnaserror"], env)
+        run(
+            [
+                "msbuild",
+                "CoffeeShop.vcxproj",
+                "/t:Rebuild",
+                f"/p:Configuration={config}",
+                "/p:Platform=x64",
+                "/m",
+                "/nologo",
+                "/v:minimal",
+                "/warnaserror",
+            ],
+            env,
+        )
 
 
 def command_all(args, env):
@@ -400,24 +463,46 @@ def make_parser():
         command = commands.add_parser(name, help=help_text, description=help_text)
         command.main_parser = parser
         if config:
-            command.add_argument("--config", choices=CONFIGS, default=config_default,
-                                 help=f"build configuration (default: {config_default or 'both'})")
+            command.add_argument(
+                "--config",
+                choices=CONFIGS,
+                default=config_default,
+                help=f"build configuration (default: {config_default or 'both'})",
+            )
         if name != "msbuild":
-            command.add_argument("--fresh", action="store_true",
-                                 help="configure from scratch (cmake --fresh)")
+            command.add_argument(
+                "--fresh", action="store_true", help="configure from scratch (cmake --fresh)"
+            )
 
     add("build", "configure and build, with clang-tidy")
     add("test", "configure, build and run the tests (CMake workflow preset)")
-    add("asan", "build and run the tests with AddressSanitizer (Debug), and on Linux also with\n"
-        "UndefinedBehaviorSanitizer", config=False)
-    add("coverage", "measure the tests' line coverage (Debug; OpenCppCoverage on Windows, gcovr\n"
-        "on Linux)", config=False)
-    add("docs", "generate the API documentation with Doxygen (build/<system> Docs/docs/html), and\n"
-        "measure its coverage with Coverxygen", config=False)
-    add("msbuild", "rebuild CoffeeShop.vcxproj with MSBuild, warnings as errors (Windows only)",
-        config_default=None)
-    add("all", "as the CI: tests, sanitizers and coverage, and on Windows MSBuild Debug and\n"
-        "Release", config=False)
+    add(
+        "asan",
+        "build and run the tests with AddressSanitizer (Debug), and on Linux also with\n"
+        "UndefinedBehaviorSanitizer",
+        config=False,
+    )
+    add(
+        "coverage",
+        "measure the tests' line coverage (Debug; OpenCppCoverage on Windows, gcovr\non Linux)",
+        config=False,
+    )
+    add(
+        "docs",
+        "generate the API documentation with Doxygen (build/<system> Docs/docs/html), and\n"
+        "measure its coverage with Coverxygen",
+        config=False,
+    )
+    add(
+        "msbuild",
+        "rebuild CoffeeShop.vcxproj with MSBuild, warnings as errors (Windows only)",
+        config_default=None,
+    )
+    add(
+        "all",
+        "as the CI: tests, sanitizers and coverage, and on Windows MSBuild Debug and\nRelease",
+        config=False,
+    )
     return parser
 
 
@@ -432,8 +517,10 @@ def main():
     try:
         COMMANDS[args.command](args, build_environment())
     except DevError as error:
-        print(f"\nerror: {error}\nRun 'python scripts/dev.py help' to see the commands.",
-              file=sys.stderr)
+        print(
+            f"\nerror: {error}\nRun 'python scripts/dev.py help' to see the commands.",
+            file=sys.stderr,
+        )
         return 1
     print(f"\n'{args.command}' finished successfully.")
     return 0
