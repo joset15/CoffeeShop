@@ -93,7 +93,7 @@ arm64 and x86, Clang with NDK r27c, JDK 21, and multi-ABI packages only with CMa
 | Try the app on a real Android phone, at no cost | Publishing on Google Play, which has its own requirements |
 | An emulator on Linux runners, which support hardware acceleration | |
 
-- It depends on the Qt frontend (`v0.9.0`), and on that UI being usable on a small touch screen. QML
+- It depends on the Qt frontend (`v0.10.0`), and on that UI being usable on a small touch screen. QML
   may suit that better than Widgets: consider it when choosing between them.
 - **Storage:** `orders.txt` is written in the current working directory, which doesn't fit Android.
 - **License:** [Qt](https://doc.qt.io/qt-6/licensing.html) is available under the LGPL v3 if its terms
@@ -106,6 +106,6 @@ arm64 and x86, Clang with NDK r27c, JDK 21, and multi-ABI packages only with CMa
 
 None of these has a version yet. Some constraints:
 
-- macOS needs `v0.6.0` (Linux); Android needs `v0.9.0` (Qt).
+- macOS needs `v0.6.0` (Linux); Android needs `v0.10.0` (Qt).
 - The text-based UI is the cheapest to try: it needs no hardware or other operating system, so it could
   come before Qt if it proves useful.

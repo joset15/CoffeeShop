@@ -37,7 +37,7 @@ The settings of each tool are at the root: `.clang-format`, `.clang-tidy`, `.edi
 `.codespellrc`, `.gersemirc`, `.cmakelintrc`, `.pre-commit-config.yaml`, `CMakePresets.json` and
 `conanfile.txt`. The legacy Qt project (`CoffeeShop.pro`, `CoffeeShopQt.vcxproj`, `mainQt.cpp`,
 `mainwindow.*`) and the old Visual Studio test project (`tests/CoffeeShop_gtest.vcxproj`) are
-outside both builds, until the Qt frontend replaces them (`v0.9.0`).
+outside both builds, until the Qt frontend replaces them (`v0.10.0`).
 
 Planned, as the project grows: more Infrastructure folders next to `UI/` (for example `DB/`,
 `Devices/` or `Web/`), and new apps under `apps/` for the other frontends.

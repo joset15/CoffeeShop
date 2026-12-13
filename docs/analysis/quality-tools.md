@@ -150,7 +150,7 @@ repository. Dependabot alerts were already on; the dependency graph was enabled 
 - **What it doesn't see:** GoogleTest 1.14.0 from Conan, which the build uses (GitHub doesn't read
   `conanfile.txt`), and the tools that the CI installs with `pip` inside the workflows (no
   dependency file). So an alert about GoogleTest 1.8.1 would be about a legacy file; it goes away
-  when the Qt frontend replaces the legacy files (`v0.9.0`). Submitting the Conan dependencies to
+  when the Qt frontend replaces the legacy files (`v0.10.0`). Submitting the Conan dependencies to
   the dependency graph wouldn't add alerts either: C/C++ and Conan aren't among the ecosystems that
   GitHub's Advisory Database reviews (see `docs/analysis/sbom.md`).
 - **Decision:** kept, as it costs nothing. Today it adds little next to Dependabot's monthly updates
@@ -208,7 +208,7 @@ not the code.
   | Pinned-Dependencies | 5/10 | 8/10 | Every action pinned by commit SHA, with its version in a comment (Dependabot updates them). What is left: `pip install` without hashes, accepted: the versions are exact and come from wheels only |
   | Security-Policy | 0/10 | Fixed | `SECURITY.md`, with GitHub's private vulnerability reporting (enabled in the repository's settings) |
   | SAST | 0/10 | | It looks at merged pull requests: it grows with CodeQL on the next ones |
-  | Fuzzing | 0/10 | | Planned for `v0.8.0` |
+  | Fuzzing | 0/10 | | Planned for `v0.9.0` |
   | Binary-Artifacts, Dangerous-Workflow, Dependency-Update-Tool, License, Packaging, Token-Permissions, Vulnerabilities | No findings | | |
 
 - **Published score:** **7/10** after the first run on `develop` (2026-11-20). Some checks only show
@@ -222,7 +222,7 @@ not the code.
   | SAST | 2 | Not every merged pull request was analyzed yet; it grows with CodeQL |
   | Code-Review | 0 | No pull request has an approval: the only developer can't approve their own. Accepted |
   | CII-Best-Practices | 0 | The project isn't registered at https://www.bestpractices.dev (free, a self-assessment with its own badge). An idea in the roadmap |
-  | Fuzzing | 0 | Planned for `v0.8.0` |
+  | Fuzzing | 0 | Planned for `v0.9.0` |
   | Contributors | 0 | Counts contributors from other organizations. Doesn't apply |
   | Packaging, Signed-Releases | No score | No workflow publishes packages; Signed-Releases says "no releases found" although there are releases (not looked into) |
 
