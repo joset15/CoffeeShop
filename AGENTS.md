@@ -89,6 +89,12 @@ are; keep its tree up to date when a folder is added or moved.
 
 - **Windows with MSVC, and Linux with gcc.** Other compilers (clang, Apple Clang) aren't tried
   yet. `python scripts/dev.py` (see "Scripts and CI") works on both.
+- **Python 3.11 or later** runs `dev.py` and pre-commit. **Conan 1.61 doesn't run on Python 3.12 or
+  later** (`No module named 'imp'`: 3.12 removed that module), so it goes in a Python up to 3.11,
+  as in the CI (3.11). With a newer Python first on `PATH`, Conan can stay in an older one whose
+  `Scripts` folder comes later on `PATH`: `dev.py` only needs the `conan` command. On the owner's
+  machine, Python 3.12 runs `dev.py`, pre-commit and Coverxygen, and Conan stays in Python 3.8. On
+  Debian 12 the system's Python is 3.11, so pipx's Conan works.
 - **Linux:** gcc 12 or later, Ninja, CMake 3.30 or later but 3.x, Conan 1.61.0 and clang-tidy 23.1.4.
   Debian 12 has gcc 12 and Ninja, but only CMake 3.25, and no LLVM 23. Install with `apt` what it
   has, and the rest with **pipx** (Debian blocks `pip install` outside a virtual environment); it
@@ -533,11 +539,13 @@ pre-commit run --all-files
 ```
 
 - pre-commit is **run by hand** before committing. It is not installed as a git hook (don't run
-  `pre-commit install`). The first run downloads the hook environments.
+  `pre-commit install`). The first run downloads the hook environments. Locally and in the CI it is
+  pre-commit 4.7.0, which builds each hook's environment with the Python that runs it (3.11 or
+  later, see "Setup").
 - The hooks are standard hygiene checks (trailing whitespace, one final newline, YAML/JSON
   validity, `pretty-format-json --no-sort-keys`, large files, merge conflicts, mixed line endings,
   Windows-illegal names), the schemas of the GitHub Actions files (`check-jsonschema`), codespell,
-  cmake-lint, gersemi and clang-format.
+  ruff, zizmor, cmake-lint, gersemi and clang-format.
 - **codespell** checks the spelling of every text file: comments, documentation and also names. Its
   settings are in `.codespellrc`, which it reads from the current folder, so `codespell` run by hand
   from the root gives the same result as the hook:
@@ -553,12 +561,27 @@ pre-commit run --all-files
     it on that line only, with a comment that names it: `<!-- codespell:ignore word -->` in
     Markdown, `# codespell:ignore word` or `// codespell:ignore word` in code. Without a word, the
     whole line is ignored.
-  - The hook is pinned to `v2.3.0`: `v2.4` needs Python 3.9 or later, and pre-commit builds the
-    hook's environment with the Python that runs it (3.8 on the owner's machine). The CI uses a
-    newer one.
+- **ruff** lints and formats the Python code (`scripts/dev.py`), with `ruff-check` and
+  `ruff-format`. Its settings are in `ruff.toml`: Python 3.11, 100 columns, and its default rules
+  plus `S` (security) and `B` (likely bugs).
+  - `ruff-format` fixes the files in place, as clang-format does; `ruff check --fix` fixes some
+    findings (e.g. the order of the imports).
+  - A rule that is noise for the whole project is ignored in `ruff.toml`, with its reason
+    (`S603`, `S314`). A single false positive is ignored on its line, with `# noqa: <rule>` and the
+    reason in a comment above (the `shell=True` that runs `vcvars64.bat`, `S602`), so a new case is
+    still reported. ruff reports some findings on the first line of a call, not on the argument's:
+    the `noqa` goes where it reports it.
+- **zizmor** audits the security of the workflows, the composite actions and `dependabot.yml`
+  (e.g. injections, unpinned actions, credentials left in `.git/config`). It runs offline, without a
+  token. Its settings are in `.github/zizmor.yml`, which disables `self-repository` with its reason.
+  To ignore a false positive, write `# zizmor: ignore[<rule>]` on the line it reports, with the
+  reason in a comment above: in a composite action it can only be ignored inline (see the
+  `GITHUB_ENV` writes in `.github/actions/setup-*`).
+- actionlint and gitleaks were tried as hooks and discarded (see "Static analysis and quality
+  tools").
 - Several hooks (trailing whitespace, `end-of-file-fixer`, mixed line endings, gersemi,
-  clang-format) **fix files in place and then report "Failed"**. Review the changes, `git add`
-  them and run pre-commit again: the second run must pass without changes.
+  clang-format, `ruff-format`) **fix files in place and then report "Failed"**. Review the
+  changes, `git add` them and run pre-commit again: the second run must pass without changes.
 - What each hook skips:
   - All hooks skip the legacy files outside the CMake build (the Qt project and the old VS
     solution for the tests, listed in the global `exclude` of `.pre-commit-config.yaml`).
@@ -611,9 +634,13 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | Lizard 1.26.1 | Discarded | Low complexity (cyclomatic at most 10); clang-tidy's cognitive complexity is enforced instead, with a threshold of 15 |
 | Dependency graph, Dependabot alerts | In use | Sees the workflows' actions and the legacy `tests/packages.config`, not Conan; Conan's dependencies would get no alerts even if submitted (C/C++ isn't a reviewed ecosystem, see `docs/analysis/sbom.md`); more useful with JavaScript dependencies |
 | Codecov | In use | The coverage of both systems, uploaded by the CI (see "Scripts and CI") |
-| codespell 2.3.0 | In use, a pre-commit hook | Spelling of comments, documentation and names; found one misspelling (see "Lint / pre-commit") |
+| codespell 2.4.3 | In use, a pre-commit hook | Spelling of comments, documentation and names; found one misspelling (see "Lint / pre-commit") |
 | Doxygen 1.18 | In use, the CI's documentation job | Undocumented public API, also a missing `@param` or `@return`; its warnings break the build. Reported 60, all fixed (see "Documentation") |
 | Coverxygen 1.8.2 | In use, the CI's documentation job | The documentation coverage of the public API, with its badge; below 100% it breaks the build. Found 13 items that Doxygen didn't report, all fixed (see "Documentation") |
+| ruff 0.17.7 | In use, a pre-commit hook | Lint, with security rules, and format of the Python code; in the probe of #49 it found 8 of the 9 Python defects, as Codacy, and SonarQube Cloud only 1. Two rules ignored for their false positives (see "Lint / pre-commit") |
+| zizmor 1.33.1 | In use, a pre-commit hook | Security of the workflows; found credentials left in `.git/config` and Dependabot without a cooldown, which no other tool reported, all fixed |
+| actionlint 1.7.12 | Discarded | Nothing in the real workflows; in the probe, only the injection that five other tools find |
+| gitleaks 8.30.1 | Discarded | Nothing in the code or its 237 commits, nor the probe's passwords; its hook only scans staged changes, and GitHub's push protection already blocks known tokens |
 
 Update this table, the analysis and the README's table "Software quality" together. The README
 groups the tools by level (editor, pre-commit, build, tests, documentation, CI, services): a new
@@ -626,7 +653,8 @@ its reason in a few words.
 sets up the x64 Visual Studio environment by itself and reads `LLVM_TOOLS_DIR` from the registry if
 the terminal doesn't have it; on Linux it uses gcc. It runs `conan install` if the package is missing,
 without letting Conan change `CMakeUserPresets.json`. It uses only the standard library and must stay
-compatible with Python 3.8. Any command line error shows the full help.
+compatible with Python 3.11, the CI's (ruff checks it, see "Lint / pre-commit"). Any command line
+error shows the full help.
 
 ```bat
 python scripts/dev.py help
@@ -702,11 +730,15 @@ needs Doxygen: run it when the headers' comments change.
   setup scripts (SonarQube Cloud's `S8544` and `S8541`). Conan 1 is the exception: it is only
   published as source, so pip builds it; that finding is accepted until the migration to Conan 2.
   Dependabot doesn't update these versions: update them by hand, as clang-tidy's.
-- Dependabot opens one grouped pull request a month to `develop` for the actions.
+- Dependabot opens one grouped pull request a month to `develop` for the actions, only with versions
+  published at least 7 days before (`cooldown`): a malicious release that is soon withdrawn never
+  reaches the CI.
 - `.github/workflows/scorecard.yml` runs OpenSSF Scorecard on every push to `develop`, on pull
   requests and weekly (see "Static analysis and quality tools"). CodeQL and SonarQube Cloud run on
   GitHub's and SonarQube Cloud's side, without files in the repository.
 - Every action, also GitHub's own, is pinned by commit SHA with its version in a comment.
+- `actions/checkout` runs with `persist-credentials: false`: no job pushes, so the token isn't left
+  in `.git/config` for the later steps (zizmor's `artipacked`, see "Lint / pre-commit").
 - The documentation job installs Doxygen from its official binary, checked against its SHA256
   (`DOXYGEN_VERSION` and `DOXYGEN_SHA256` in `ci.yml`), and Graphviz from Ubuntu. The publishing
   job is the only one with write permissions (`pages: write`, `id-token: write`); it deploys to the

@@ -1,0 +1,18 @@
+# ruff's settings: lint and format of the Python code (scripts/dev.py), through the pre-commit hook.
+# See "Lint / pre-commit" in AGENTS.md and docs/analysis/quality-tools.md.
+
+# dev.py runs on the CI's Python (3.11 and 3.12) and the developers' (3.11 or later).
+target-version = "py311"
+# As the CMake files (gersemi); ruff's default is 88.
+line-length = 100
+
+[lint]
+# The default rules, plus flake8-bandit (S, security) and flake8-bugbear (B, likely bugs): with them,
+# ruff found 8 of the 9 Python defects of the probe of #49.
+extend-select = ["S", "B"]
+ignore = [
+  # subprocess without a shell: dev.py only runs its own commands, built from its constants.
+  "S603",
+  # XML parsing: dev.py only reads the cobertura.xml that the project's coverage tools write.
+  "S314",
+]
