@@ -508,7 +508,9 @@ cmake --workflow --preset "Linux GCC Coverage"       :: on Linux
 - Use smart pointers, and prefer `std::unique_ptr` (`std::make_unique`): every object has one owner.
   Use `std::shared_ptr` only when ownership is really shared (nothing needs it today). An object
   that is only used, not owned, is passed by reference. Don't use raw `new`/`delete`.
-- `.editorconfig`: UTF-8, final newline, trim trailing whitespace, native line endings.
+- `.editorconfig`: UTF-8, final newline, trim trailing whitespace, and each language's indentation as
+  its formatter writes it. Line endings are left to git (`text=auto`). Comments go on their own line:
+  EditorConfig doesn't allow them after a value. How to set up each editor: `docs/editor-setup.md`.
 - CMake files: 2-space indent, 100 columns, formatted by **gersemi** (`.gersemirc`) and linted by
   **cmake-lint** (`.cmakelintrc`). New targets follow the existing pattern: call
   `resolve_project_paths(...)` from `cmake/files_helper.cmake`, list `SOURCES` explicitly,
@@ -642,10 +644,16 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | actionlint 1.7.12 | Discarded | Nothing in the real workflows; in the probe, only the injection that five other tools find |
 | gitleaks 8.30.1 | Discarded | Nothing in the code or its 237 commits, nor the probe's passwords; its hook only scans staged changes, and GitHub's push protection already blocks known tokens |
 
-Update this table, the analysis and the README's table "Software quality" together. The README
-groups the tools by level (editor, pre-commit, build, tests, documentation, CI, services): a new
-tool goes in its level's row, and a discarded one moves to the "Tried and discarded" column with
-its reason in a few words.
+Update this table, the analysis (its inventory per language too) and the README's "Software
+quality" together. The README has one table per language, after one for the whole repository, with
+the category, the tool in the CI, the tool in the editor and notes:
+
+- a new tool goes in its category's row, with what the editor shows for it; its setup goes in
+  `docs/editor-setup.md`;
+- a discarded one goes in the "Tried and discarded" line under its table, with its reason in a few
+  words;
+- a new language (QML, JavaScript, HTML) gets its table when it arrives, replacing its line under
+  "Planned languages".
 
 ## Scripts and CI
 

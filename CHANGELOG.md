@@ -35,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GitHub Actions workflows), as pre-commit hooks, with their settings in `ruff.toml` and
   `.github/zizmor.yml`. actionlint and gitleaks were tried and discarded; the reasons are in
   `docs/analysis/quality-tools.md`.
+- `docs/editor-setup.md`: how to set up Visual Studio 2022 and VS Code so that they apply the CI's
+  tools while you write (clang-format, clang-tidy, SonarQube for IDE, spelling, ruff, the
+  workflows' schema), and `.vscode/extensions.json` with the recommended VS Code extensions.
 
 ### Changed
 
@@ -47,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every class and function of the public API is documented, with its parameters and results.
 - clang-tidy's cognitive complexity threshold is 15 (it was the default, 25).
 - The README describes the project: its architecture, tests, clean code, memory safety, zero
-  warnings, quality tools by level, CI, security and supply chain, documentation and roadmap.
+  warnings, quality tools, CI, security and supply chain, documentation and roadmap.
 - `docs/README_development.md` shows the real folders, the libraries' graph and where the class
   diagrams are, instead of a planned layout. The old class diagram is no longer maintained.
 - codespell 2.4.3 (it was 2.3.0, which still ran on Python 3.8).
@@ -55,6 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in a Python up to 3.11: it doesn't run on 3.12.
 - The CI's checkouts don't keep the token in `.git/config` (`persist-credentials: false`), and
   Dependabot only proposes versions published at least 7 days before.
+- The README shows the quality and security tools per language (DevSecOps), after the ones for the
+  whole repository: what runs in the CI and what the editor shows. `docs/analysis/quality-tools.md`
+  has the inventory per language, with its gaps and what is planned.
+- `.editorconfig`: comments on their own line, as EditorConfig requires (after a value they were
+  read as part of it, e.g. in Visual Studio's spelling settings), each language's indentation, and
+  no invalid `end_of_line` value.
 
 ### Removed
 

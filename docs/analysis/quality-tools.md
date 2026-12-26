@@ -13,6 +13,23 @@ The reference depends on the code:
   and HTML of the Qt and Sciter frontends): clang-tidy doesn't analyze it, so a tool stays if it
   finds something relevant there.
 
+## Inventory per language
+
+What covers each language today, what is missing, and what is planned. The README shows the same per
+language, with the editor's tools; `docs/editor-setup.md` explains how to set up the editors.
+
+| Language | In use | Gaps | Planned |
+|---|---|---|---|
+| The whole repository | EditorConfig and pre-commit's hygiene hooks, codespell, secret scanning with push protection, Dependabot alerts, OpenSSF Scorecard | Conan's dependencies get no vulnerability alerts (see [the SBOM analysis](sbom.md)); Markdown has no lint | An SBOM with each release (Conan 2); markdownlint, if it finds something relevant (roadmap) |
+| C++ | clang-format, clang-tidy, the compilers' warnings, MSVC Code Analysis, SonarQube Cloud, CodeQL, unit, integration, architecture and end-to-end tests, ASan and UBSan, coverage (Codecov), Doxygen and Coverxygen | No fuzzing; no ThreadSanitizer (no threads yet); no run-time checks in the standard library; the compilers' warnings aren't errors in the CI | Fuzzing, the standard library's hardening and a Safe C++ measurement (`v0.9.0`, #64); ThreadSanitizer, `concurrency-*` checks, Google Benchmark and Tracy (`v0.10.0`); warnings as errors (roadmap) |
+| CMake | gersemi, cmake-lint, the `Architecture.LayerLinks` test | Nothing in the editor besides the presets: pre-commit formats and lints | |
+| Python (`scripts/dev.py`) | ruff (with its security rules), CodeQL, SonarQube Cloud | **No tests:** the CI runs `dev.py` on every pull request | Tests with pytest (roadmap) |
+| Workflows (GitHub Actions) | check-jsonschema, zizmor, CodeQL, SonarQube Cloud, OpenSSF Scorecard, actions pinned by SHA, Dependabot with a cooldown | pip tools installed without hashes (Scorecard's Pinned-Dependencies) | `--require-hashes` (roadmap) |
+| QML (Qt, `v0.11.0`) | | | qmlformat, qmllint, Qt Quick Test |
+| JavaScript, HTML and CSS (Sciter, `v0.12.0`) | | | Prettier, ESLint, Stylelint; CodeQL and SonarQube Cloud already cover JavaScript; review Semgrep |
+
+## Every tool tried
+
 | Tool | Kind | Status | Decision |
 |---|---|---|---|
 | clang-tidy 23 | Static analysis, at build time | In use | The reference |
@@ -154,7 +171,7 @@ repository. Dependabot alerts were already on; the dependency graph was enabled 
 - **What it doesn't see:** GoogleTest 1.14.0 from Conan, which the build uses (GitHub doesn't read
   `conanfile.txt`), and the tools that the CI installs with `pip` inside the workflows (no
   dependency file). So an alert about GoogleTest 1.8.1 would be about a legacy file; it goes away
-  when the Qt frontend replaces the legacy files (`v0.10.0`). Submitting the Conan dependencies to
+  when the Qt frontend replaces the legacy files (`v0.11.0`). Submitting the Conan dependencies to
   the dependency graph wouldn't add alerts either: C/C++ and Conan aren't among the ecosystems that
   GitHub's Advisory Database reviews (see `docs/analysis/sbom.md`).
 - **Decision:** kept, as it costs nothing. Today it adds little next to Dependabot's monthly updates
