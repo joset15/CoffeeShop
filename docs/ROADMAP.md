@@ -31,8 +31,9 @@ Each version has a milestone on GitHub with the same name. See "Versions and rel
 | `v0.7.0` | Visible quality and developer documentation: GitHub apps, README badges, README and Doxygen | `v0.6.0` |
 | `v0.8.0` | ADRs and continuous delivery: architecture decision records, and releases built by the CI | `v0.7.0` |
 | `v0.9.0` | Fuzzing and C++23 | `v0.6.0`, and preferably `v0.8.0` (its changes are decided with ADRs) |
-| `v0.10.0` | Qt frontend | `v0.6.0`, and preferably `v0.9.0` |
-| `v0.11.0` | Sciter frontend, if it is still worth doing after Qt | `v0.10.0` |
+| `v0.10.0` | Concurrency and performance: baristas in threads, a text-based UI, benchmarks and a profiler | `v0.6.0`, and preferably `v0.9.0` |
+| `v0.11.0` | Qt frontend | `v0.10.0` |
+| `v0.12.0` | Sciter frontend, if it is still worth doing after Qt | `v0.11.0` |
 | `v1.0.0` | Multiplatform, with its frontends | the above |
 
 ```mermaid
@@ -40,8 +41,9 @@ flowchart LR
     Linux["v0.6.0<br/>Linux"] --> Quality["v0.7.0<br/>Quality and docs"]
     Quality --> Delivery["v0.8.0<br/>ADRs and delivery"]
     Delivery --> Fuzzing["v0.9.0<br/>Fuzzing and C++23"]
-    Fuzzing --> Qt["v0.10.0<br/>Qt"]
-    Qt --> Sciter["v0.11.0<br/>Sciter (maybe)"]
+    Fuzzing --> Concurrency["v0.10.0<br/>Concurrency and performance"]
+    Concurrency --> Qt["v0.11.0<br/>Qt"]
+    Qt --> Sciter["v0.12.0<br/>Sciter (maybe)"]
     Sciter --> One["v1.0.0"]
 ```
 
@@ -50,7 +52,7 @@ flowchart LR
 ### Linux
 
 - MemorySanitizer is not planned: everything would have to be instrumented, for little value.
-  ThreadSanitizer only if a frontend adds threads.
+  ThreadSanitizer comes with the threads, in `v0.10.0`.
 
 ### Quality and documentation
 
@@ -107,12 +109,36 @@ flowchart LR
   reference member can't be reassigned (clang-tidy forbids it). `std::reference_wrapper` would say
   that they are never null and not owned, at no cost, with `.get()` to reach them. Decide it with an
   ADR, and then change every class at once.
+- Memory safety beyond the sanitizers (#64): the standard library's hardening, which is cheap, and a
+  measurement with Safe C++ (`-fsafe-cxx`) in analysis mode only, which also gives data for the
+  `std::reference_wrapper` decision.
+
+### Concurrency and performance
+
+- It comes before the Qt frontend: a graphical UI must not block while the orders are prepared, so
+  the threads, and how a presenter passes their results to its UI thread, are solved first.
+- Each order takes a random time to prepare, and several baristas prepare them in threads
+  (`std::jthread`, a queue with `std::condition_variable`). The Domain stays without threads. The
+  clock and the random numbers are ports injected from `main()`, so the tests are deterministic: a
+  fake clock and a fixed seed, never a real wait.
+- The use case reports through an output port from the barista's thread. Each frontend's presenter
+  passes it to its own UI thread: a mutex in the console, `ScreenInteractive::Post()` in FTXUI, a
+  queued signal in Qt. The inner layers don't know about any of them.
+- A text-based UI with FTXUI, as a new `apps/TuiApp` next to the console menu, shows the queue and
+  each barista's progress (see [the analysis](analysis/ui-and-platforms.md)). The console app and
+  its scenario tests stay as they are.
+- ThreadSanitizer on Linux, and clang-tidy's `concurrency-*` checks.
+- Micro-benchmarks with Google Benchmark (the decorators, building descriptions), and the throughput
+  with 1 to N baristas. Run locally, or in the CI only to inform: shared runners are too noisy to
+  fail on a time.
+- The Tracy profiler, behind a CMake option that is off by default, to see the threads and how long
+  each one waits on each mutex. Its macros stay out of the Domain.
 
 ### Frontends
 
 - Each frontend is a new CMake app under `apps/`, with its UI in Infrastructure and its presenters
   in InterfaceAdapters. The legacy Qt files are replaced, not patched.
-- Choose between Qt Widgets and QML when planning `v0.10.0`, with an ADR.
+- Choose between Qt Widgets and QML when planning `v0.11.0`, with an ADR.
 - With the first frontend that has JavaScript (QML, or Sciter's HTML and JavaScript), review the
   analyzers for it: Semgrep was discarded for C++ but has many JavaScript rules, CodeQL already
   covers it, and `qmllint` (from Qt) checks the `.qml` files (see `docs/analysis/quality-tools.md`).
@@ -120,7 +146,7 @@ flowchart LR
   Test), JavaScript (Prettier, ESLint, CodeQL, SonarQube Cloud) and HTML and CSS (Prettier,
   Stylelint).
 - Qt is the first dependency that ships with the app, under the LGPL (or a commercial license): at
-  the latest with `v0.10.0`, each release declares its components and licenses in an SBOM (see
+  the latest with `v0.11.0`, each release declares its components and licenses in an SBOM (see
   [the analysis](analysis/sbom.md)).
 
 ### CI and services
@@ -156,7 +182,7 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   [the SBOM analysis](analysis/sbom.md)). It also runs on Python 3.12 or later: Conan 1 doesn't
   (`No module named 'imp'`, a module that 3.12 removed), so it stays in a Python up to 3.11. Postponed
   because the owner still uses Conan 1 in other projects; to do at the latest with the Qt frontend
-  (`v0.10.0`), when there are dependencies to declare.
+  (`v0.11.0`), when there are dependencies to declare.
 - `std::span<const Ingredient>` instead of `const std::vector<Ingredient> &` in the signatures that
   take ingredients.
 - `static_assert` that the `ConsoleMenu` tables cover every value of their enum.
