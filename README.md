@@ -82,17 +82,24 @@ UndefinedBehaviorSanitizer (Linux). The line coverage is measured on both system
 
 ## Memory safety
 
-How modern C++ and the tools reduce the memory risks:
+Memory safety is the main criticism of C and C++ today: Microsoft and the Chromium project have
+reported that about 70% of their serious security bugs are memory safety bugs. This project shows how far
+modern C++ and its tools go against each risk, and says what is still left:
 
-- **The code:** one owner per object (`std::unique_ptr`), references for what is only used, no raw
-  `new` or `delete`, RAII, and no global state.
-- **Static analysis:** clang-tidy (`cppcoreguidelines-*`, `bugprone-*`, `clang-analyzer-*`), the
-  compiler warnings, and MSVC Code Analysis (null pointers, buffer overruns, uninitialized memory).
-- **In the tests, on every pull request:** AddressSanitizer, LeakSanitizer and
-  UndefinedBehaviorSanitizer.
-- **The MSVC debug heap:** `main()` turns on the CRT leak check in Debug builds.
-- **Not used today:** ThreadSanitizer (the project has no threads yet, and MSVC has none), and
-  fuzzing (planned for `v0.9.0`).
+| Risk | Prevented by (how the code is written) | Detected by | Gaps and plans |
+|---|---|---|---|
+| Leaks | One owner per object (`std::unique_ptr`), RAII, no `new` or `delete` | LeakSanitizer (Linux), the MSVC CRT leak check in Debug, clang-tidy (`owning-memory`, `NewDeleteLeaks`) | |
+| Use after free, dangling references | References for what is only used; `main()` creates the objects in dependency order, so none outlives what it points to | AddressSanitizer; clang-tidy (`dangling-handle`, `return-const-ref-from-parameter`) | A Safe C++ measurement ([#64](https://github.com/joset15/CoffeeShop/issues/64)); `std::reference_wrapper` for the injected dependencies (`v0.9.0`) |
+| Out of bounds | `std::vector`, `std::array` and ranges; no C arrays and no unchecked `operator[]` | AddressSanitizer; clang-tidy (`pro-bounds-*`); MSVC Code Analysis | The standard library's hardening ([#64](https://github.com/joset15/CoffeeShop/issues/64)); fuzzing (`v0.9.0`) |
+| Uninitialized memory | Every member initialized in its declaration or its constructor | clang-tidy (`init-variables`, `pro-type-member-init`); MSVC Code Analysis | MemorySanitizer isn't planned |
+| Use after move | | clang-tidy (`use-after-move`, `cplusplus.Move`) | |
+| Undefined behavior | No C casts, `reinterpret_cast`, `const_cast` or unions | UndefinedBehaviorSanitizer (Linux; MSVC has none) | |
+| Data races | No threads yet | | ThreadSanitizer with the threads (`v0.10.0`) |
+| Malformed input | `ConsoleMenu` parses each answer with `std::from_chars`, checks its range, and reads its tables with `.at()` | Unit tests and end-to-end scenarios | Fuzzing (`v0.9.0`) |
+
+- clang-tidy's findings break the build, and the sanitizers run with the tests on every pull request
+  (see "Software quality").
+- MSVC Code Analysis runs on the Visual Studio project, which builds the app without the tests.
 
 ## Zero warnings
 
@@ -132,7 +139,7 @@ Tried and discarded: gitleaks (found nothing; push protection already blocks kno
 | Static analysis and naming | clang-tidy 23 on every build, compiler warnings, MSVC Code Analysis | clang-tidy 23: the Error List when building (Visual Studio), on save (VS Code) | About 490 checks; a finding breaks the build |
 | Quality and security (SAST) | SonarQube Cloud, CodeQL | SonarQube for IDE, in connected mode | |
 | Tests | Unit, integration, architecture and end-to-end tests (GoogleTest, CTest) | Test Explorer (Visual Studio), CMake Tools (VS Code) | |
-| Dynamic analysis | AddressSanitizer (Windows, Linux), UndefinedBehaviorSanitizer (Linux) | | |
+| Dynamic analysis | AddressSanitizer (Windows, Linux), UndefinedBehaviorSanitizer (Linux) | | See "Memory safety" |
 | Coverage | OpenCppCoverage and gcovr, sent to Codecov | | Lines, badges above |
 | Documentation | Doxygen (warnings break the build), Coverxygen (100%) | `///` comment stubs | |
 

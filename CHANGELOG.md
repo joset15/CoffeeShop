@@ -61,6 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README shows the quality and security tools per language (DevSecOps), after the ones for the
   whole repository: what runs in the CI and what the editor shows. `docs/analysis/quality-tools.md`
   has the inventory per language, with its gaps and what is planned.
+- The README's memory safety section is a table by risk (leaks, dangling references, out of bounds,
+  uninitialized memory, use after move, undefined behavior, data races, malformed input): how the
+  code prevents it, what detects it, and what is planned.
 - `.editorconfig`: comments on their own line, as EditorConfig requires (after a value they were
   read as part of it, e.g. in Visual Studio's spelling settings), each language's indentation, and
   no invalid `end_of_line` value.
