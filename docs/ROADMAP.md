@@ -87,6 +87,11 @@ flowchart LR
   the composition root), one output port per use case and no input ports, clang-tidy as the
   reference and zero warnings, CMake 3 with Conan 1, SonarQube Cloud as the only analysis service,
   and the documentation pipeline.
+- The procedures leave `AGENTS.md` too, for `docs/process/` (#61), with the same files as the
+  owner's other projects so that they can be shared: `AGENTS.md` keeps what must never be missed and
+  a table "Before X, read Y". With them come a pull request template, a short `CONTRIBUTING.md` that
+  points to `AGENTS.md`, an independent review of each pull request that changes code (a reviewer
+  without the author's context), and a code review of each version before its release.
 - Releases: a workflow that, on a pushed tag, builds Release on Windows and Linux and publishes the
   GitHub Release with an archive per system (the executable, its SHA256 and a short README with its
   requirements). To decide: the Visual C++ runtime on Windows (static `/MT` or the redistributable),
@@ -219,9 +224,6 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   presets: today they are kept at zero by review only (see "Zero warnings" in the README). Not in
   Release, where gcc 12 reports a false `-Wrestrict` in GoogleTest's code (see "Gotchas" in
   `AGENTS.md`).
-- A pull request template (`.github/pull_request_template.md`) with the checklist of `AGENTS.md`
-  (`dev.py all`, pre-commit, `CHANGELOG.md`, `Closes #N`), and a short `CONTRIBUTING.md` that points
-  to `AGENTS.md`.
 - Signed commits (SSH or GPG), shown as "Verified" on GitHub; a ruleset could then require them.
 - Mark the leaf classes `final` (concrete builders, ingredient decorators) to say that they aren't
   meant to be derived from. gcc's `-Wsuggest-final-*` points at some of them, but it was left out
