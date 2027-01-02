@@ -871,7 +871,7 @@ Each piece of information lives in one place:
     between pull requests, and docs that no longer match the code or each other.
   - The summary goes in the issue: each finding with its severity (high, medium, low), area, file
     and what was done. Small fixes go in the review's pull request, in that version; the others
-    become issues of the next milestone, under `### Fixed` in `CHANGELOG.md`. A patch version of a
+    become issues of the next milestone, and their fixes go under `### Fixed` in `CHANGELOG.md`. A patch version of a
     released version only for a serious finding, by the owner's decision.
 - Releasing `X.Y.Z`, once its code review issue is closed:
   1. On a `release/vX.Y.Z` branch from `develop`: set `project(VERSION X.Y.Z)`, and in

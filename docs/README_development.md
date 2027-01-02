@@ -1,4 +1,4 @@
-﻿# Developer documentation
+# Developer documentation
 
 Where things are in the repository, and how the code fits together. How to set up, build, test and
 write the code (its conventions) is in [AGENTS.md](../AGENTS.md), which this page doesn't repeat.
@@ -29,12 +29,16 @@ write the code (its conventions) is in [AGENTS.md](../AGENTS.md), which this pag
 ├── scripts/dev.py            the usual tasks, locally and in the CI
 ├── docs/
 │   ├── analysis/             the options considered, and the tools tried
-│   └── doxygen/              the main page and the namespaces of the API documentation
-└── .github/                  the CI workflows and their setup actions, Dependabot, Codecov
+│   ├── doxygen/              the main page and the namespaces of the API documentation
+│   └── editor-setup.md       how to set up Visual Studio 2022 and VS Code
+├── .github/                  the CI workflows and their setup actions, Dependabot, Codecov, zizmor
+├── .vscode/extensions.json   the recommended VS Code extensions
+└── .sonarlint/               SonarQube for IDE's shared binding to SonarQube Cloud
 ```
 
 The settings of each tool are at the root: `.clang-format`, `.clang-tidy`, `.editorconfig`,
-`.codespellrc`, `.gersemirc`, `.cmakelintrc`, `.pre-commit-config.yaml`, `CMakePresets.json` and
+`.codespellrc` and `.codespell-ignore-words.txt`, `.gersemirc`, `.cmakelintrc`, `ruff.toml`,
+`exclusion.dic` (Visual Studio's spell checker), `.pre-commit-config.yaml`, `CMakePresets.json` and
 `conanfile.txt`. The legacy Qt project (`CoffeeShop.pro`, `CoffeeShopQt.vcxproj`, `mainQt.cpp`,
 `mainwindow.*`) and the old Visual Studio test project (`tests/CoffeeShop_gtest.vcxproj`) are
 outside both builds, until the Qt frontend replaces them (`v0.11.0`).

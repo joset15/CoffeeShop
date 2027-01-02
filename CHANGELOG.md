@@ -68,9 +68,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The README's memory safety section is a table by risk (leaks, dangling references, out of bounds,
   uninitialized memory, use after move, undefined behavior, data races, malformed input): how the
   code prevents it, what detects it, and what is planned.
-- `.editorconfig`: comments on their own line, as EditorConfig requires (after a value they were
-  read as part of it, e.g. in Visual Studio's spelling settings), each language's indentation, and
-  no invalid `end_of_line` value.
 
 ### Removed
 
@@ -79,6 +76,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparison is in `docs/analysis/quality-tools.md`.
 - Option `CPPCHECK_ENABLED`: it had never run, and measured against clang-tidy, cppcheck 2.10 only
   suggested two `std::transform` loops.
+
+### Fixed
+
+- `.editorconfig`: comments on their own line, as EditorConfig requires (after a value they were
+  read as part of it, e.g. in Visual Studio's spelling settings), each language's indentation, no
+  invalid `end_of_line` value, and UTF-8 with a byte order mark only for the `.sln` file (the two
+  READMEs lose theirs).
+- `.vscode/settings.json` is ignored by git, as the other personal files of that folder: each
+  developer keeps their own.
 
 ## [0.6.0] - 2026-11-13
 

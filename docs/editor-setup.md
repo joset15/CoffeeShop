@@ -10,7 +10,7 @@ configuration files.
 | Basic format (UTF-8, final newline, spaces) | `.editorconfig` | Built in | EditorConfig extension |
 | C++ format | `.clang-format` | clang-format of LLVM 23, as you type and on demand | C/C++ extension, with LLVM 23's clang-format, on save |
 | C++ static analysis | `.clang-tidy` | clang-tidy 23, when building (the CMake build runs it) | C/C++ extension, with clang-tidy 23, on open and on save |
-| Quality and security (C++, Python, YAML) | SonarQube Cloud's quality profile | SonarQube for IDE, in connected mode | SonarQube for IDE, in connected mode |
+| Quality and security | SonarQube Cloud's quality profile | SonarQube for IDE, in connected mode (not tried yet) | SonarQube for IDE, in connected mode |
 | Spelling | `.editorconfig` and `exclusion.dic` (Visual Studio) | Built-in spell checker (C++ files) | Code Spell Checker |
 | Python lint and format | `ruff.toml` | Not covered: pre-commit | ruff extension, on save |
 | CMake | `.gersemirc`, `.cmakelintrc` | CMake support (presets, targets) | CMake Tools; the format, by pre-commit |
@@ -31,7 +31,7 @@ SonarQube for IDE 6.6.0, Ruff 2026.102.0, YAML 2.0.0 and EditorConfig 0.18.2.
 ## Visual Studio 2022
 
 Open the repository's folder (**File > Open > Folder**): Visual Studio reads `CMakePresets.json`.
-Choose the `Windows x64 Debug` configure preset. The legacy solution (`CoffeeShop.sln`) is only for
+Choose the `Windows x64 Debug` configure preset. The solution (`CoffeeShop.sln`) is only for
 comparing the MSBuild build (see "Visual Studio project" in `AGENTS.md`).
 
 - **EditorConfig:** built in; it applies `.editorconfig` when you edit and save.
@@ -50,10 +50,10 @@ comparing the MSBuild build (see "Visual Studio project" in `AGENTS.md`).
   decides the line endings).
 - **clang-tidy:** building (**Ctrl+Shift+B**) runs clang-tidy 23 on each file that is compiled, as
   the CI does, and its findings appear in the Error List as errors. Visual Studio's own background
-  analysis isn't enabled (`enableClangTidyCodeAnalysis` in the presets): it would use the LLVM that
+  analysis isn't enabled (`enableClangTidyCodeAnalysis` isn't set in the presets): it would use the LLVM that
   Visual Studio bundles, which reports different findings, and its documentation has no setting to
   point a CMake project at another clang-tidy.
-- **MSVC Code Analysis:** it runs when building the legacy Visual Studio project in Debug (see
+- **MSVC Code Analysis:** it runs when building the Visual Studio project (`CoffeeShop.vcxproj`) in Debug (see
   "Visual Studio project" in `AGENTS.md`).
 - **Spelling:** **Edit > Advanced > Toggle Spell Checker** (Visual Studio 2022 17.5 or later). Its
   settings are in `.editorconfig`: the strings, names and comments of the C++ files, in American
@@ -131,7 +131,7 @@ each developer keeps their own):
   3. for C++, the compile commands: command palette, "SonarQube: Configure the compilation database
      for C and C++ analysis", and choose `build/Windows x64 Debug/compile_commands.json`.
 
-  These commands are icons in the panel, not in the command palette. The icon "Share" on the bound
+  Steps 1 and 2 are icons in the panel, not commands of the command palette. The icon "Share" on the bound
   folder writes `.sonarlint/CoffeeShop.json` again; check that it has no token before committing it.
 - **Spelling:** Code Spell Checker has its own dictionaries, separate from Visual Studio's
   `exclusion.dic` and codespell's `.codespell-ignore-words.txt`. A valid word that it reports can be

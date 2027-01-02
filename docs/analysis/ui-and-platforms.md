@@ -1,7 +1,8 @@
 # Analysis: more UIs and platforms
 
-Notes for later, not decisions: nothing here is scheduled. When a topic is decided, record the
-decision in `docs/adr/`, and add its milestone and issues.
+Notes for later, not decisions: nothing here is scheduled, except the text-based UI, planned for
+`v0.10.0` (see the roadmap). When a topic is decided, record the decision in `docs/adr/`, and add its
+milestone and issues.
 
 Data read from each project's pages on 2026-10-31, except where noted. Check licenses, prices and
 activity again before deciding. The GitHub pages didn't show dates, so how active each project is
@@ -109,8 +110,8 @@ arm64 and x86, Clang with NDK r27c, JDK 21, and multi-ABI packages only with CMa
 
 ## Order
 
-None of these has a version yet. Some constraints:
+Only the text-based UI has a version (`v0.10.0`). Some constraints:
 
 - macOS needs `v0.6.0` (Linux); Android needs `v0.11.0` (Qt).
-- The text-based UI is the cheapest to try: it needs no hardware or other operating system, so it could
-  come before Qt if it proves useful.
+- The text-based UI is the cheapest to try: it needs no hardware or other operating system, so it
+  comes before Qt.

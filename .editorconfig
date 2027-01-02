@@ -35,6 +35,10 @@ indent_size = 4
 indent_style = space
 indent_size = 2
 
+# Visual Studio writes the solution file with a byte order mark; elsewhere, UTF-8 without one.
+[*.sln]
+charset = utf-8-bom
+
 # Visual Studio's spell checker, in the C++ files: strings, names and comments in American English.
 # The valid words that it doesn't know go in exclusion.dic, one per line.
 [*.{h,hpp,cpp}]

@@ -1,4 +1,4 @@
-﻿[![CI](https://github.com/joset15/CoffeeShop/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/joset15/CoffeeShop/actions/workflows/ci.yml?query=branch%3Adevelop)
+[![CI](https://github.com/joset15/CoffeeShop/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/joset15/CoffeeShop/actions/workflows/ci.yml?query=branch%3Adevelop)
 [![Coverage Windows](https://img.shields.io/codecov/c/github/joset15/CoffeeShop/develop?flag=windows&label=coverage%20windows&logo=codecov)](https://app.codecov.io/gh/joset15/CoffeeShop/tree/develop?flags%5B0%5D=windows)
 [![Coverage Linux](https://img.shields.io/codecov/c/github/joset15/CoffeeShop/develop?flag=linux&label=coverage%20linux&logo=codecov)](https://app.codecov.io/gh/joset15/CoffeeShop/tree/develop?flags%5B0%5D=linux)
 [![Documentation coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fjoset15.github.io%2FCoffeeShop%2Fdoc-coverage.json&logo=readthedocs&logoColor=white)](https://joset15.github.io/CoffeeShop/)
@@ -90,10 +90,10 @@ modern C++ and its tools go against each risk, and says what is still left:
 |---|---|---|---|
 | Leaks | One owner per object (`std::unique_ptr`), RAII, no `new` or `delete` | LeakSanitizer (Linux), the MSVC CRT leak check in Debug, clang-tidy (`owning-memory`, `NewDeleteLeaks`) | |
 | Use after free, dangling references | References for what is only used; `main()` creates the objects in dependency order, so none outlives what it points to | AddressSanitizer; clang-tidy (`dangling-handle`, `return-const-ref-from-parameter`) | A Safe C++ measurement ([#64](https://github.com/joset15/CoffeeShop/issues/64)); `std::reference_wrapper` for the injected dependencies (`v0.9.0`) |
-| Out of bounds | `std::vector`, `std::array` and ranges; no C arrays and no unchecked `operator[]` | AddressSanitizer; clang-tidy (`pro-bounds-*`); MSVC Code Analysis | The standard library's hardening ([#64](https://github.com/joset15/CoffeeShop/issues/64)); fuzzing (`v0.9.0`) |
+| Out of bounds | `std::vector`, `std::array` and ranges; no C arrays and no unchecked `operator[]` | AddressSanitizer; MSVC Debug's checked iterators; clang-tidy (`avoid-c-arrays`, `pro-bounds-*`); MSVC Code Analysis | The standard library's hardening ([#64](https://github.com/joset15/CoffeeShop/issues/64)); fuzzing (`v0.9.0`) |
 | Uninitialized memory | Every member initialized in its declaration or its constructor | clang-tidy (`init-variables`, `pro-type-member-init`); MSVC Code Analysis | MemorySanitizer isn't planned |
 | Use after move | | clang-tidy (`use-after-move`, `cplusplus.Move`) | |
-| Undefined behavior | No C casts, `reinterpret_cast`, `const_cast` or unions | UndefinedBehaviorSanitizer (Linux; MSVC has none) | |
+| Undefined behavior | No C casts, `reinterpret_cast`, `const_cast` or unions | UndefinedBehaviorSanitizer (Linux; MSVC has none); clang-tidy (`pro-type-cstyle-cast`, `-reinterpret-cast`, `-const-cast`, `-union-access`) | |
 | Data races | No threads yet | | ThreadSanitizer with the threads (`v0.10.0`) |
 | Malformed input | `ConsoleMenu` parses each answer with `std::from_chars`, checks its range, and reads its tables with `.at()` | Unit tests and end-to-end scenarios | Fuzzing (`v0.9.0`) |
 
@@ -135,8 +135,8 @@ Tried and discarded: gitleaks (found nothing; push protection already blocks kno
 
 | Category | In the CI | In the editor | Notes |
 |---|---|---|---|
-| Format | clang-format 23, in pre-commit | clang-format 23: as you type (Visual Studio), on save (VS Code) | `.clang-format` |
-| Static analysis and naming | clang-tidy 23 on every build, compiler warnings, MSVC Code Analysis | clang-tidy 23: the Error List when building (Visual Studio), on save (VS Code) | About 490 checks; a finding breaks the build |
+| Format | clang-format 23, in pre-commit | clang-format 23: as you type and on save (Visual Studio), on save (VS Code) | `.clang-format` |
+| Static analysis and naming | clang-tidy 23 on every build, compiler warnings, MSVC Code Analysis | clang-tidy 23: the Error List when building (Visual Studio), on open and on save (VS Code) | About 490 checks; a finding breaks the build |
 | Quality and security (SAST) | SonarQube Cloud, CodeQL | SonarQube for IDE, in connected mode | |
 | Tests | Unit, integration, architecture and end-to-end tests (GoogleTest, CTest) | Test Explorer (Visual Studio), CMake Tools (VS Code) | |
 | Dynamic analysis | AddressSanitizer (Windows, Linux), UndefinedBehaviorSanitizer (Linux) | | See "Memory safety" |
@@ -171,7 +171,7 @@ Both editors open the project through its presets (Visual Studio's CMake support
 | Category | In the CI | In the editor | Notes |
 |---|---|---|---|
 | Schema | check-jsonschema, in pre-commit | YAML and GitHub Actions extensions (VS Code) | |
-| Security | zizmor, in pre-commit; CodeQL, SonarQube Cloud, OpenSSF Scorecard | | Actions pinned by commit SHA, read-only tokens |
+| Security | zizmor, in pre-commit; CodeQL, SonarQube Cloud, OpenSSF Scorecard | | Actions pinned by commit SHA; read-only tokens, except in the jobs that publish |
 | Dependencies | Dependabot: a monthly pull request, versions at least a week old | | |
 
 Tried and discarded: actionlint (only found what five other tools find).
@@ -193,9 +193,9 @@ documentation on GitHub Pages. There is no continuous delivery yet: releases are
 - **Dependencies:** Dependabot alerts, and a monthly pull request that updates the GitHub Actions,
   with versions published at least a week before.
 - **Secrets:** secret scanning, with push protection.
-- **The workflows:** every action pinned by commit SHA, read-only tokens except the job that
-  publishes the documentation, no token left in the checkouts, tools installed with exact versions,
-  and Doxygen's binary checked against its SHA256. zizmor audits them before each commit.
+- **The workflows:** every action pinned by commit SHA, read-only tokens except in the jobs that
+  publish (the documentation, and Scorecard's results), no token left in the checkouts, tools
+  installed with exact versions, and Doxygen's binary checked against its SHA256. zizmor audits them before each commit.
 - **Practices:** OpenSSF Scorecard (badge above).
 - **SBOM:** planned with the migration to Conan 2 and the Qt frontend, attached to each release:
   see [the analysis](./docs/analysis/sbom.md).
