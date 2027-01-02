@@ -22,14 +22,15 @@ CoffeeShop demonstrates Clean Architecture and multiplatform modern C++, with qu
 
 ## Versions
 
-Each version has a milestone on GitHub with the same name. See "Versions and releases" in
+Each version has a milestone on GitHub, titled `vX.Y.Z · <short goal>`, whose description sums up
+the goal below and lists its issues (see "Planning" in `AGENTS.md`). See "Versions and releases" in
 `AGENTS.md` for the numbering.
 
 | Version | Goal | Needs |
 |---|---|---|
 | `v0.6.0` | Linux: gcc build, tests, coverage and sanitizers, locally and in the CI | |
 | `v0.7.0` | Visible quality and developer documentation: GitHub apps, README badges, README and Doxygen | `v0.6.0` |
-| `v0.8.0` | ADRs and continuous delivery: architecture decision records, and releases built by the CI | `v0.7.0` |
+| `v0.8.0` | ADRs and continuous delivery: architecture decision records, releases built by the CI, and a faster CI | `v0.7.0` |
 | `v0.9.0` | Fuzzing and C++23 | `v0.6.0`, and preferably `v0.8.0` (its changes are decided with ADRs) |
 | `v0.10.0` | Concurrency and performance: baristas in threads, a text-based UI, benchmarks and a profiler | `v0.6.0`, and preferably `v0.9.0` |
 | `v0.11.0` | Qt frontend | `v0.10.0` |
@@ -39,7 +40,7 @@ Each version has a milestone on GitHub with the same name. See "Versions and rel
 ```mermaid
 flowchart LR
     Linux["v0.6.0<br/>Linux"] --> Quality["v0.7.0<br/>Quality and docs"]
-    Quality --> Delivery["v0.8.0<br/>ADRs and delivery"]
+    Quality --> Delivery["v0.8.0<br/>ADRs and continuous delivery"]
     Delivery --> Fuzzing["v0.9.0<br/>Fuzzing and C++23"]
     Fuzzing --> Concurrency["v0.10.0<br/>Concurrency and performance"]
     Concurrency --> Qt["v0.11.0<br/>Qt"]

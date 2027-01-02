@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An independent review of every pull request before it is opened, docs-only ones too, and a code
   review of each version before its release, by a reviewer that didn't write the change
   (`AGENTS.md`, "Git / PR guidelines").
+- Milestones titled `vX.Y.Z · <short goal>`, with a Markdown description (goal, scope, what is out
+  or discarded, status), see `AGENTS.md`, "Planning".
 
 ### Changed
 

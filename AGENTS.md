@@ -836,7 +836,7 @@ Each piece of information lives in one place:
 
 | Where | What |
 |---|---|
-| GitHub milestones and issues | One milestone per version and one issue per planned PR, with its scope and status |
+| GitHub milestones and issues | One milestone per version (the roadmap's goal in one sentence, its issues and its status) and one issue per planned PR, with its scope and status |
 | `docs/ROADMAP.md` | Goals, order of the versions, dependencies, design decisions and unscheduled ideas |
 | `docs/analysis/` | Notes on options: links, pros and cons, open questions, and the tools tried with why each one was kept or discarded |
 | `docs/adr/` | When it is needed: one file per important decision, with its reasons |
@@ -844,12 +844,25 @@ Each piece of information lives in one place:
 
 - Before starting a PR, read `docs/ROADMAP.md` and the issues of the current milestone. The current
   milestone is the first version in the roadmap that isn't released:
-  `gh issue list --milestone "v0.7.0"`.
+  `gh issue list --milestone "v0.7.0 · Quality and docs"` (the filter needs the whole title).
 - Create issues only for the next milestones; the rest stays under "Ideas" in the roadmap. Don't
   write the status of a PR in `docs/ROADMAP.md`.
 - A decision that affects several PRs goes in the roadmap, and one that only affects a PR goes in
   its issue or description. When it becomes how the code works, it moves to this file.
 - Dependencies between issues use GitHub's "blocked by" relation, not text in the description.
+- **Milestones**, one per version:
+  - Title: `vX.Y.Z · <short goal>` in English, version first, so it is found by its version
+    (`v0.8.0 · ADRs and continuous delivery`). `v0.6.0` keeps its bare title and plain description.
+  - Description, in Markdown, in this order:
+    - `**Goal:**` the roadmap's goal, in one sentence (the milestone list shows its first line);
+    - `**Scope:**` one bullet per issue (`#N: what`), plus the issues still to create; before the
+      milestone is planned, "to be planned", with a pointer to the roadmap;
+    - `**Out of this version:**` and `**Discarded:**`, when the owner decided so;
+    - `**Status:**` not planned yet, planned, or released `<date>` (release PR, tag). Which issues
+      are open is GitHub's to show, not the description's;
+    - a footer, when an agent wrote it.
+  - Written when the milestone is created, and updated when its scope changes and at the release.
+    The roadmap keeps the goals and the order of the versions, not their status.
 - `Closes #12` closes the issue when the PR is merged because `develop` is the default branch.
 
 ### Versions and releases
@@ -882,6 +895,7 @@ Each piece of information lives in one place:
   3. Tag the merge on `main` with an annotated tag and push it:
      `git tag -a vX.Y.Z -m "<summary>"`, `git push origin vX.Y.Z`.
   4. Create the GitHub Release from the tag, with that version's `CHANGELOG.md` section as notes.
+  5. Set the milestone's `**Status:**` to released `<date>` (release PR, tag), and close it.
 - Tags before `v0.5.0` stay as they are: `v0.2.0` to `v0.4.0` were made on `develop`, and
   `v0.2.0` and `v0.3.0` are lightweight. Don't rewrite published tags.
 
