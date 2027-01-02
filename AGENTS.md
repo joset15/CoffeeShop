@@ -508,7 +508,9 @@ cmake --workflow --preset "Linux GCC Coverage"       :: on Linux
 - Use smart pointers, and prefer `std::unique_ptr` (`std::make_unique`): every object has one owner.
   Use `std::shared_ptr` only when ownership is really shared (nothing needs it today). An object
   that is only used, not owned, is passed by reference. Don't use raw `new`/`delete`.
-- `.editorconfig`: UTF-8, final newline, trim trailing whitespace, native line endings.
+- `.editorconfig`: UTF-8, final newline, trim trailing whitespace, and each language's indentation as
+  its formatter writes it. Line endings are left to git (`text=auto`). Comments go on their own line:
+  EditorConfig doesn't allow them after a value. How to set up each editor: `docs/editor-setup.md`.
 - CMake files: 2-space indent, 100 columns, formatted by **gersemi** (`.gersemirc`) and linted by
   **cmake-lint** (`.cmakelintrc`). New targets follow the existing pattern: call
   `resolve_project_paths(...)` from `cmake/files_helper.cmake`, list `SOURCES` explicitly,
@@ -642,10 +644,16 @@ if it finds something relevant there. Each tool tried, kept or discarded, is des
 | actionlint 1.7.12 | Discarded | Nothing in the real workflows; in the probe, only the injection that five other tools find |
 | gitleaks 8.30.1 | Discarded | Nothing in the code or its 237 commits, nor the probe's passwords; its hook only scans staged changes, and GitHub's push protection already blocks known tokens |
 
-Update this table, the analysis and the README's table "Software quality" together. The README
-groups the tools by level (editor, pre-commit, build, tests, documentation, CI, services): a new
-tool goes in its level's row, and a discarded one moves to the "Tried and discarded" column with
-its reason in a few words.
+Update this table, the analysis (its inventory per language too) and the README's "Software
+quality" together. The README has one table per language, after one for the whole repository, with
+the category, the tool in the CI, the tool in the editor and notes:
+
+- a new tool goes in its category's row, with what the editor shows for it; its setup goes in
+  `docs/editor-setup.md`;
+- a discarded one goes in the "Tried and discarded" line under its table, with its reason in a few
+  words;
+- a new language (QML, JavaScript, HTML) gets its table when it arrives, replacing its line under
+  "Planned languages".
 
 ## Scripts and CI
 
@@ -805,13 +813,30 @@ needs Doxygen: run it when the headers' comments change.
 - Security reports come through GitHub's private vulnerability reporting (`SECURITY.md`), never as
   public issues.
 
+### Independent review
+
+- **Before opening any pull request, docs-only ones too,** a reviewer that didn't write the change
+  reviews its diff (`git diff develop...HEAD`): an agent started without the author's context,
+  given the diff, the issue and this file. A human contributor asks another person.
+- It checks:
+  - the dependency rule between the layers, and the rules of this file that no tool checks;
+  - the tests (see "Testing"), real bugs and edge cases;
+  - both systems, and CMake and `CoffeeShop.vcxproj` still aligned;
+  - the CI and the workflows: permissions, pinned actions, caches;
+  - the docs against the code and against each other: versions, figures, file names, commands and
+    links.
+- Each finding has a severity: must-fix, should-fix or nit. The author checks each one against the
+  code, then fixes it or says why not: a finding isn't applied blindly, as with the tools.
+- The pull request's description has a "Review" section, a table `# | Finding | Done`. A later
+  change of scope gets another review, added to that section. The owner's review comes after.
+
 ### Planning
 
 Each piece of information lives in one place:
 
 | Where | What |
 |---|---|
-| GitHub milestones and issues | One milestone per version and one issue per planned PR, with its scope and status |
+| GitHub milestones and issues | One milestone per version (the roadmap's goal in one sentence, its issues and its status) and one issue per planned PR, with its scope and status |
 | `docs/ROADMAP.md` | Goals, order of the versions, dependencies, design decisions and unscheduled ideas |
 | `docs/analysis/` | Notes on options: links, pros and cons, open questions, and the tools tried with why each one was kept or discarded |
 | `docs/adr/` | When it is needed: one file per important decision, with its reasons |
@@ -819,12 +844,25 @@ Each piece of information lives in one place:
 
 - Before starting a PR, read `docs/ROADMAP.md` and the issues of the current milestone. The current
   milestone is the first version in the roadmap that isn't released:
-  `gh issue list --milestone "v0.7.0"`.
+  `gh issue list --milestone "v0.7.0 · Quality and docs"` (the filter needs the whole title).
 - Create issues only for the next milestones; the rest stays under "Ideas" in the roadmap. Don't
   write the status of a PR in `docs/ROADMAP.md`.
 - A decision that affects several PRs goes in the roadmap, and one that only affects a PR goes in
   its issue or description. When it becomes how the code works, it moves to this file.
 - Dependencies between issues use GitHub's "blocked by" relation, not text in the description.
+- **Milestones**, one per version:
+  - Title: `vX.Y.Z · <short goal>` in English, version first, so it is found by its version
+    (`v0.8.0 · ADRs and continuous delivery`). `v0.6.0` keeps its bare title and plain description.
+  - Description, in Markdown, in this order:
+    - `**Goal:**` the roadmap's goal, in one sentence (the milestone list shows its first line);
+    - `**Scope:**` one bullet per issue (`#N: what`), plus the issues still to create; before the
+      milestone is planned, "to be planned", with a pointer to the roadmap;
+    - `**Out of this version:**` and `**Discarded:**`, when the owner decided so;
+    - `**Status:**` not planned yet, planned, or released `<date>` (release PR, tag). Which issues
+      are open is GitHub's to show, not the description's;
+    - a footer, when an agent wrote it.
+  - Written when the milestone is created, and updated when its scope changes and at the release.
+    The roadmap keeps the goals and the order of the versions, not their status.
 - `Closes #12` closes the issue when the PR is merged because `develop` is the default branch.
 
 ### Versions and releases
@@ -837,7 +875,18 @@ Each piece of information lives in one place:
   behavior, the build or the tools adds a line under `## [Unreleased]`, in `Added`, `Changed`,
   `Removed` or `Fixed`.
 - The owner decides when there is a release. Suggest one when a milestone is done.
-- Releasing `X.Y.Z`:
+- **Code review of a version.** Reviews per pull request see one change at a time; before each
+  release, a review of the whole version finds what they miss:
+  - When a milestone is planned, it gets an issue "Code review of vX.Y.0", blocked by the
+    milestone's other issues ("blocked by" relation, see "Planning").
+  - When they are done, a reviewer that didn't write the code reviews `git diff <previous
+    tag>..develop`, as in "Independent review": drift from the rules, duplication or inconsistency
+    between pull requests, and docs that no longer match the code or each other.
+  - The summary goes in the issue: each finding with its severity (high, medium, low), area, file
+    and what was done. Small fixes go in the review's pull request, in that version; the others
+    become issues of the next milestone, and their fixes go under `### Fixed` in `CHANGELOG.md`. A patch version of a
+    released version only for a serious finding, by the owner's decision.
+- Releasing `X.Y.Z`, once its code review issue is closed:
   1. On a `release/vX.Y.Z` branch from `develop`: set `project(VERSION X.Y.Z)`, and in
      `CHANGELOG.md` rename `[Unreleased]` to `[X.Y.Z] - <date>`, add an empty `[Unreleased]` above
      it and update the compare links at the end. PR to `develop`.
@@ -846,6 +895,7 @@ Each piece of information lives in one place:
   3. Tag the merge on `main` with an annotated tag and push it:
      `git tag -a vX.Y.Z -m "<summary>"`, `git push origin vX.Y.Z`.
   4. Create the GitHub Release from the tag, with that version's `CHANGELOG.md` section as notes.
+  5. Set the milestone's `**Status:**` to released `<date>` (release PR, tag), and close it.
 - Tags before `v0.5.0` stay as they are: `v0.2.0` to `v0.4.0` were made on `develop`, and
   `v0.2.0` and `v0.3.0` are lightweight. Don't rewrite published tags.
 

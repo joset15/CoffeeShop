@@ -1,7 +1,8 @@
 # Analysis: more UIs and platforms
 
-Notes for later, not decisions: nothing here is scheduled. When a topic is decided, record the
-decision in `docs/adr/`, and add its milestone and issues.
+Notes for later, not decisions: nothing here is scheduled, except the text-based UI, planned for
+`v0.10.0` (see the roadmap). When a topic is decided, record the decision in `docs/adr/`, and add its
+milestone and issues.
 
 Data read from each project's pages on 2026-10-31, except where noted. Check licenses, prices and
 activity again before deciding. The GitHub pages didn't show dates, so how active each project is
@@ -9,7 +10,7 @@ remains to be checked.
 
 | Topic | First impression | Main open question |
 |---|---|---|
-| Text-based UI | FTXUI, as a new app next to the console menu | Is it worth adding a third frontend? |
+| Text-based UI | FTXUI, as a new app next to the console menu: **planned for `v0.10.0`** | How to test it automatically |
 | IoT and low-power devices | LVGL on a PC simulator | Do the inner layers fit the target device? |
 | macOS | Tests in the CI, run by hand | Does the project build with Apple Clang? |
 | Android | Qt on a real phone, after the Qt frontend | Where are the orders stored? |
@@ -38,6 +39,11 @@ Also read: [why TUIKit was built](https://medium.com/@sofiane.khelladi/why-i-bui
 - **Add, don't replace.** `ConsoleMenu` and the `tests/AppScenarios` tests read from redirected input,
   which a text-based UI makes harder. A new `apps/TuiApp` keeps them, and two frontends over the same
   layers show the architecture better.
+- **Decided (2026-12): FTXUI in `v0.10.0`,** as the viewer of the orders prepared by several baristas
+  in threads: the queue and each one's progress, redrawn from its state. The console mixes the lines
+  that several threads print, and FTXUI can receive work from other threads
+  (`ScreenInteractive::Post()`, to check). That answers whether a third frontend is worth it: it shows
+  the concurrency before Qt, without installing Qt. See "Concurrency and performance" in the roadmap.
 
 Open questions:
 
@@ -93,7 +99,7 @@ arm64 and x86, Clang with NDK r27c, JDK 21, and multi-ABI packages only with CMa
 | Try the app on a real Android phone, at no cost | Publishing on Google Play, which has its own requirements |
 | An emulator on Linux runners, which support hardware acceleration | |
 
-- It depends on the Qt frontend (`v0.10.0`), and on that UI being usable on a small touch screen. QML
+- It depends on the Qt frontend (`v0.11.0`), and on that UI being usable on a small touch screen. QML
   may suit that better than Widgets: consider it when choosing between them.
 - **Storage:** `orders.txt` is written in the current working directory, which doesn't fit Android.
 - **License:** [Qt](https://doc.qt.io/qt-6/licensing.html) is available under the LGPL v3 if its terms
@@ -104,8 +110,8 @@ arm64 and x86, Clang with NDK r27c, JDK 21, and multi-ABI packages only with CMa
 
 ## Order
 
-None of these has a version yet. Some constraints:
+Only the text-based UI has a version (`v0.10.0`). Some constraints:
 
-- macOS needs `v0.6.0` (Linux); Android needs `v0.10.0` (Qt).
-- The text-based UI is the cheapest to try: it needs no hardware or other operating system, so it could
-  come before Qt if it proves useful.
+- macOS needs `v0.6.0` (Linux); Android needs `v0.11.0` (Qt).
+- The text-based UI is the cheapest to try: it needs no hardware or other operating system, so it
+  comes before Qt.

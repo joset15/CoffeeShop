@@ -22,26 +22,29 @@ CoffeeShop demonstrates Clean Architecture and multiplatform modern C++, with qu
 
 ## Versions
 
-Each version has a milestone on GitHub with the same name. See "Versions and releases" in
+Each version has a milestone on GitHub, titled `vX.Y.Z · <short goal>`, whose description sums up
+the goal below and lists its issues (see "Planning" in `AGENTS.md`). See "Versions and releases" in
 `AGENTS.md` for the numbering.
 
 | Version | Goal | Needs |
 |---|---|---|
 | `v0.6.0` | Linux: gcc build, tests, coverage and sanitizers, locally and in the CI | |
 | `v0.7.0` | Visible quality and developer documentation: GitHub apps, README badges, README and Doxygen | `v0.6.0` |
-| `v0.8.0` | ADRs and continuous delivery: architecture decision records, and releases built by the CI | `v0.7.0` |
+| `v0.8.0` | ADRs and continuous delivery: architecture decision records, releases built by the CI, and a faster CI | `v0.7.0` |
 | `v0.9.0` | Fuzzing and C++23 | `v0.6.0`, and preferably `v0.8.0` (its changes are decided with ADRs) |
-| `v0.10.0` | Qt frontend | `v0.6.0`, and preferably `v0.9.0` |
-| `v0.11.0` | Sciter frontend, if it is still worth doing after Qt | `v0.10.0` |
+| `v0.10.0` | Concurrency and performance: baristas in threads, a text-based UI, benchmarks and a profiler | `v0.6.0`, and preferably `v0.9.0` |
+| `v0.11.0` | Qt frontend | `v0.10.0` |
+| `v0.12.0` | Sciter frontend, if it is still worth doing after Qt | `v0.11.0` |
 | `v1.0.0` | Multiplatform, with its frontends | the above |
 
 ```mermaid
 flowchart LR
     Linux["v0.6.0<br/>Linux"] --> Quality["v0.7.0<br/>Quality and docs"]
-    Quality --> Delivery["v0.8.0<br/>ADRs and delivery"]
+    Quality --> Delivery["v0.8.0<br/>ADRs and continuous delivery"]
     Delivery --> Fuzzing["v0.9.0<br/>Fuzzing and C++23"]
-    Fuzzing --> Qt["v0.10.0<br/>Qt"]
-    Qt --> Sciter["v0.11.0<br/>Sciter (maybe)"]
+    Fuzzing --> Concurrency["v0.10.0<br/>Concurrency and performance"]
+    Concurrency --> Qt["v0.11.0<br/>Qt"]
+    Qt --> Sciter["v0.12.0<br/>Sciter (maybe)"]
     Sciter --> One["v1.0.0"]
 ```
 
@@ -50,7 +53,7 @@ flowchart LR
 ### Linux
 
 - MemorySanitizer is not planned: everything would have to be instrumented, for little value.
-  ThreadSanitizer only if a frontend adds threads.
+  ThreadSanitizer comes with the threads, in `v0.10.0`.
 
 ### Quality and documentation
 
@@ -85,6 +88,11 @@ flowchart LR
   the composition root), one output port per use case and no input ports, clang-tidy as the
   reference and zero warnings, CMake 3 with Conan 1, SonarQube Cloud as the only analysis service,
   and the documentation pipeline.
+- The procedures leave `AGENTS.md` too, for `docs/process/` (#61), with the same files as the
+  owner's other projects so that they can be shared: `AGENTS.md` keeps what must never be missed and
+  a table "Before X, read Y". With them come a pull request template, with the "Review" section, and
+  a short `CONTRIBUTING.md` that points to `AGENTS.md`. The independent reviews, of each pull request
+  and of each version, are already rules in `AGENTS.md`, and move to `docs/process/` too.
 - Releases: a workflow that, on a pushed tag, builds Release on Windows and Linux and publishes the
   GitHub Release with an archive per system (the executable, its SHA256 and a short README with its
   requirements). To decide: the Visual C++ runtime on Windows (static `/MT` or the redistributable),
@@ -107,12 +115,36 @@ flowchart LR
   reference member can't be reassigned (clang-tidy forbids it). `std::reference_wrapper` would say
   that they are never null and not owned, at no cost, with `.get()` to reach them. Decide it with an
   ADR, and then change every class at once.
+- Memory safety beyond the sanitizers (#64): the standard library's hardening, which is cheap, and a
+  measurement with Safe C++ (`-fsafe-cxx`) in analysis mode only, which also gives data for the
+  `std::reference_wrapper` decision.
+
+### Concurrency and performance
+
+- It comes before the Qt frontend: a graphical UI must not block while the orders are prepared, so
+  the threads, and how a presenter passes their results to its UI thread, are solved first.
+- Each order takes a random time to prepare, and several baristas prepare them in threads
+  (`std::jthread`, a queue with `std::condition_variable`). The Domain stays without threads. The
+  clock and the random numbers are ports injected from `main()`, so the tests are deterministic: a
+  fake clock and a fixed seed, never a real wait.
+- The use case reports through an output port from the barista's thread. Each frontend's presenter
+  passes it to its own UI thread: a mutex in the console, `ScreenInteractive::Post()` in FTXUI, a
+  queued signal in Qt. The inner layers don't know about any of them.
+- A text-based UI with FTXUI, as a new `apps/TuiApp` next to the console menu, shows the queue and
+  each barista's progress (see [the analysis](analysis/ui-and-platforms.md)). The console app and
+  its scenario tests stay as they are.
+- ThreadSanitizer on Linux, and clang-tidy's `concurrency-*` checks.
+- Micro-benchmarks with Google Benchmark (the decorators, building descriptions), and the throughput
+  with 1 to N baristas. Run locally, or in the CI only to inform: shared runners are too noisy to
+  fail on a time.
+- The Tracy profiler, behind a CMake option that is off by default, to see the threads and how long
+  each one waits on each mutex. Its macros stay out of the Domain.
 
 ### Frontends
 
 - Each frontend is a new CMake app under `apps/`, with its UI in Infrastructure and its presenters
   in InterfaceAdapters. The legacy Qt files are replaced, not patched.
-- Choose between Qt Widgets and QML when planning `v0.10.0`, with an ADR.
+- Choose between Qt Widgets and QML when planning `v0.11.0`, with an ADR.
 - With the first frontend that has JavaScript (QML, or Sciter's HTML and JavaScript), review the
   analyzers for it: Semgrep was discarded for C++ but has many JavaScript rules, CodeQL already
   covers it, and `qmllint` (from Qt) checks the `.qml` files (see `docs/analysis/quality-tools.md`).
@@ -120,7 +152,7 @@ flowchart LR
   Test), JavaScript (Prettier, ESLint, CodeQL, SonarQube Cloud) and HTML and CSS (Prettier,
   Stylelint).
 - Qt is the first dependency that ships with the app, under the LGPL (or a commercial license): at
-  the latest with `v0.10.0`, each release declares its components and licenses in an SBOM (see
+  the latest with `v0.11.0`, each release declares its components and licenses in an SBOM (see
   [the analysis](analysis/sbom.md)).
 
 ### CI and services
@@ -138,6 +170,10 @@ flowchart LR
      caches;
   3. check the services: Codecov and the shields.io badges need a token or stop showing, and CodeQL
      and SonarQube Cloud (#41) stop being free.
+- clang-tidy's results are cached with ctcache in `v0.8.0` (#66), on Linux only: it doesn't work
+  with MSVC, and clang-tidy keeps running on both systems. Cleaning Conan's cache before it is saved
+  was discarded: it only holds GoogleTest (6 MB on Linux, 16 MB on Windows), so it would save
+  seconds.
 
 ## Ideas
 
@@ -150,13 +186,19 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   raise OpenSSF Scorecard's Pinned-Dependencies (7/10 today, see `docs/analysis/quality-tools.md`).
   Hashes also pin a source package such as Conan 1, which would still be built from source
   (SonarQube Cloud's `S8541`, accepted until the migration to Conan 2).
+- Try AST Metrics once, locally, when there is more code (after `v0.10.0`): it measures coupling,
+  cohesion (LCOM4) and the maintainability index, which no tool here does. Its complexity,
+  parameter and dependency rules repeat clang-tidy and the architecture tests, and it reads C++
+  without the preprocessor. Run it on the project and on deliberate defects (a class with many
+  dependencies, a cycle between layers), and record the result in `docs/analysis/quality-tools.md`.
+  Not in the CI for now: its action needs write access to pull requests and has one maintainer.
 - Migrate to Conan 2, which also allows GoogleTest 1.16 or later, and is published as a wheel: the
   CI could then install every tool with `--only-binary :all:` (SonarQube Cloud's `S8541`, accepted
   for Conan 1), and generate the SBOM in CycloneDX by itself (`conan.tools.sbom`, see
   [the SBOM analysis](analysis/sbom.md)). It also runs on Python 3.12 or later: Conan 1 doesn't
   (`No module named 'imp'`, a module that 3.12 removed), so it stays in a Python up to 3.11. Postponed
   because the owner still uses Conan 1 in other projects; to do at the latest with the Qt frontend
-  (`v0.10.0`), when there are dependencies to declare.
+  (`v0.11.0`), when there are dependencies to declare.
 - `std::span<const Ingredient>` instead of `const std::vector<Ingredient> &` in the signatures that
   take ingredients.
 - `static_assert` that the `ConsoleMenu` tables cover every value of their enum.
@@ -193,9 +235,6 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   presets: today they are kept at zero by review only (see "Zero warnings" in the README). Not in
   Release, where gcc 12 reports a false `-Wrestrict` in GoogleTest's code (see "Gotchas" in
   `AGENTS.md`).
-- A pull request template (`.github/pull_request_template.md`) with the checklist of `AGENTS.md`
-  (`dev.py all`, pre-commit, `CHANGELOG.md`, `Closes #N`), and a short `CONTRIBUTING.md` that points
-  to `AGENTS.md`.
 - Signed commits (SSH or GPG), shown as "Verified" on GitHub; a ruleset could then require them.
 - Mark the leaf classes `final` (concrete builders, ingredient decorators) to say that they aren't
   meant to be derived from. gcc's `-Wsuggest-final-*` points at some of them, but it was left out

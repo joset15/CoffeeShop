@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "ms-vscode.cpptools",
+    "ms-vscode.cmake-tools",
+    "sonarsource.sonarlint-vscode",
+    "streetsidesoftware.code-spell-checker",
+    "editorconfig.editorconfig",
+    "charliermarsh.ruff",
+    "redhat.vscode-yaml",
+    "github.vscode-github-actions",
+    "cschlosser.doxdocgen"
+  ]
+}

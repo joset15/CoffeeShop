@@ -35,6 +35,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   GitHub Actions workflows), as pre-commit hooks, with their settings in `ruff.toml` and
   `.github/zizmor.yml`. actionlint and gitleaks were tried and discarded; the reasons are in
   `docs/analysis/quality-tools.md`.
+- `docs/editor-setup.md`: how to set up Visual Studio 2022 and VS Code so that they apply the CI's
+  tools while you write (clang-format, clang-tidy, SonarQube for IDE, spelling, ruff, the
+  workflows' schema), `.vscode/extensions.json` with the recommended VS Code extensions, and
+  `.sonarlint/CoffeeShop.json`, which shares SonarQube for IDE's binding to SonarQube Cloud (no token).
+- An independent review of every pull request before it is opened, docs-only ones too, and a code
+  review of each version before its release, by a reviewer that didn't write the change
+  (`AGENTS.md`, "Git / PR guidelines").
+- Milestones titled `vX.Y.Z · <short goal>`, with a Markdown description (goal, scope, what is out
+  or discarded, status), see `AGENTS.md`, "Planning".
 
 ### Changed
 
@@ -47,7 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Every class and function of the public API is documented, with its parameters and results.
 - clang-tidy's cognitive complexity threshold is 15 (it was the default, 25).
 - The README describes the project: its architecture, tests, clean code, memory safety, zero
-  warnings, quality tools by level, CI, security and supply chain, documentation and roadmap.
+  warnings, quality tools, CI, security and supply chain, documentation and roadmap.
 - `docs/README_development.md` shows the real folders, the libraries' graph and where the class
   diagrams are, instead of a planned layout. The old class diagram is no longer maintained.
 - codespell 2.4.3 (it was 2.3.0, which still ran on Python 3.8).
@@ -55,6 +64,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   in a Python up to 3.11: it doesn't run on 3.12.
 - The CI's checkouts don't keep the token in `.git/config` (`persist-credentials: false`), and
   Dependabot only proposes versions published at least 7 days before.
+- The README shows the quality and security tools per language (DevSecOps), after the ones for the
+  whole repository: what runs in the CI and what the editor shows. `docs/analysis/quality-tools.md`
+  has the inventory per language, with its gaps and what is planned.
+- The README's memory safety section is a table by risk (leaks, dangling references, out of bounds,
+  uninitialized memory, use after move, undefined behavior, data races, malformed input): how the
+  code prevents it, what detects it, and what is planned.
 
 ### Removed
 
@@ -63,6 +78,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comparison is in `docs/analysis/quality-tools.md`.
 - Option `CPPCHECK_ENABLED`: it had never run, and measured against clang-tidy, cppcheck 2.10 only
   suggested two `std::transform` loops.
+
+### Fixed
+
+- `.editorconfig`: comments on their own line, as EditorConfig requires (after a value they were
+  read as part of it, e.g. in Visual Studio's spelling settings), each language's indentation, no
+  invalid `end_of_line` value, and UTF-8 with a byte order mark only for the `.sln` file (the two
+  READMEs lose theirs).
+- `.vscode/settings.json` is ignored by git, as the other personal files of that folder: each
+  developer keeps their own.
 
 ## [0.6.0] - 2026-11-13
 
