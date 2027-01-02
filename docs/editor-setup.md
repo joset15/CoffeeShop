@@ -22,6 +22,12 @@ Both editors need the setup in `AGENTS.md` first: LLVM 23's clang-format and cla
 `LLVM_TOOLS_DIR`, Conan, and a configured preset (e.g. `Windows x64 Debug`), whose build folder has
 the `compile_commands.json` that clang-tidy and SonarQube for IDE read.
 
+Open the folder in **one editor at a time**: both configure the same preset in the same build folder
+(`build/Windows x64 Debug`), and with both open, VS Code's extensions stopped responding.
+
+Tried on Visual Studio 2022 17.14, and on VS Code 1.145 with C/C++ 1.35.6, CMake Tools 1.14.33,
+SonarQube for IDE 6.6.0, Ruff 2026.102.0, YAML 2.0.0 and EditorConfig 0.18.2.
+
 ## Visual Studio 2022
 
 Open the repository's folder (**File > Open > Folder**): Visual Studio reads `CMakePresets.json`.
@@ -34,6 +40,14 @@ comparing the MSBuild build (see "Visual Studio project" in `AGENTS.md`).
   `D:\LLVM\23.1.4\bin\clang-format.exe` (the folder of `LLVM_TOOLS_DIR`). Visual Studio's own
   clang-format is older, and formats some code differently from the pre-commit hook. It formats as
   you type, and **Ctrl+K, Ctrl+D** formats the whole file.
+- **Format on save:** **Tools > Options > Text Editor > Code Cleanup**, "Run Code Cleanup profile on
+  Save", with a profile that has the step that formats the document (**Analyze > Code Cleanup >
+  Configure Code Cleanup**). No extension is needed. If you prefer the **Format on Save** extension
+  (`WinstonFeng.VSFormatOnSave2022`), turn on only its FormatDocument option (Visual Studio's own
+  format, so the custom clang-format applies). Leave off ForceUtf8WithBom (`.editorconfig` asks for
+  UTF-8 without a BOM), RemoveTrailingSpaces (the `tests/AppScenarios/*.expected.txt` files keep
+  their trailing spaces on purpose), TabToSpace (`CoffeeShop.sln` uses tabs) and UnifyLineBreak (git
+  decides the line endings).
 - **clang-tidy:** building (**Ctrl+Shift+B**) runs clang-tidy 23 on each file that is compiled, as
   the CI does, and its findings appear in the Error List as errors. Visual Studio's own background
   analysis isn't enabled (`enableClangTidyCodeAnalysis` in the presets): it would use the LLVM that
@@ -46,10 +60,10 @@ comparing the MSBuild build (see "Visual Studio project" in `AGENTS.md`).
   English, reported as errors in the Error List. A valid word that it doesn't know goes in
   `exclusion.dic`, one per line. It works differently from codespell: it reports words that aren't
   in its dictionary, where codespell reports known misspellings.
-- **SonarQube for IDE:** install it from **Extensions > Manage Extensions**, and bind the folder in
-  connected mode to SonarQube Cloud: organization `joset15`, project `joset15_CoffeeShop`. Then it
-  uses the project's quality profile, and doesn't report the issues already accepted in SonarQube
-  Cloud. Each developer needs their own token, which stays in the IDE.
+- **SonarQube for IDE** (not tried yet in Visual Studio): install it from **Extensions > Manage
+  Extensions**, and bind the folder in connected mode to SonarQube Cloud, as in VS Code below. The
+  binding is shared in `.sonarlint/CoffeeShop.json`, named after the folder. Each developer needs
+  their own token, which stays in the IDE.
 - **Tests:** **Test > Test Explorer** lists the CTest tests of the preset.
 - **Doxygen comments:** **Tools > Options > Text Editor > C/C++ > Code Style > General**,
   "Generated documentation comments style": "Doxygen (///)". Typing `///` above a function writes
@@ -105,10 +119,20 @@ each developer keeps their own):
 
 - **clang-tidy** reads `.clang-tidy`, and runs on a file when it is opened or saved; its findings
   appear in the Problems panel. It is slower than IntelliSense: about 10 seconds per file.
-- **SonarQube for IDE:** bind the folder in connected mode, as in Visual Studio (command palette:
-  "Add Project Binding"). For C++, it needs the compile commands: command palette, "Configure the
-  compilation database for C and C++ analysis", and choose
-  `build/Windows x64 Debug/compile_commands.json`.
+- **SonarQube for IDE**, in connected mode: it uses SonarQube Cloud's quality profile, and doesn't
+  report the issues already accepted there. In its view (the SonarQube icon), panel **Connected
+  Mode**:
+  1. the icon "Connect to SonarQube Cloud" in the panel's title: organization `joset15`; "Generate
+     Token" opens SonarQube Cloud in the browser. Each developer needs their own token, which stays
+     in the IDE;
+  2. on that connection, the icon "Add Project Binding": the project `joset15_CoffeeShop`. The
+     repository already shares it in `.sonarlint/CoffeeShop.json` (organization, project and region,
+     no token), so the extension may propose the binding by itself;
+  3. for C++, the compile commands: command palette, "SonarQube: Configure the compilation database
+     for C and C++ analysis", and choose `build/Windows x64 Debug/compile_commands.json`.
+
+  These commands are icons in the panel, not in the command palette. The icon "Share" on the bound
+  folder writes `.sonarlint/CoffeeShop.json` again; check that it has no token before committing it.
 - **Spelling:** Code Spell Checker has its own dictionaries, separate from Visual Studio's
   `exclusion.dic` and codespell's `.codespell-ignore-words.txt`. A valid word that it reports can be
   added to your settings ("Add Word to User Settings").

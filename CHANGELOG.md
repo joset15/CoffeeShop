@@ -37,7 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/analysis/quality-tools.md`.
 - `docs/editor-setup.md`: how to set up Visual Studio 2022 and VS Code so that they apply the CI's
   tools while you write (clang-format, clang-tidy, SonarQube for IDE, spelling, ruff, the
-  workflows' schema), and `.vscode/extensions.json` with the recommended VS Code extensions.
+  workflows' schema), `.vscode/extensions.json` with the recommended VS Code extensions, and
+  `.sonarlint/CoffeeShop.json`, which shares SonarQube for IDE's binding to SonarQube Cloud (no token).
 - An independent review of every pull request before it is opened, docs-only ones too, and a code
   review of each version before its release, by a reviewer that didn't write the change
   (`AGENTS.md`, "Git / PR guidelines").
