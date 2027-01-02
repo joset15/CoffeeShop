@@ -89,9 +89,9 @@ flowchart LR
   and the documentation pipeline.
 - The procedures leave `AGENTS.md` too, for `docs/process/` (#61), with the same files as the
   owner's other projects so that they can be shared: `AGENTS.md` keeps what must never be missed and
-  a table "Before X, read Y". With them come a pull request template, a short `CONTRIBUTING.md` that
-  points to `AGENTS.md`, an independent review of each pull request that changes code (a reviewer
-  without the author's context), and a code review of each version before its release.
+  a table "Before X, read Y". With them come a pull request template, with the "Review" section, and
+  a short `CONTRIBUTING.md` that points to `AGENTS.md`. The independent reviews, of each pull request
+  and of each version, are already rules in `AGENTS.md`, and move to `docs/process/` too.
 - Releases: a workflow that, on a pushed tag, builds Release on Windows and Linux and publishes the
   GitHub Release with an archive per system (the executable, its SHA256 and a short README with its
   requirements). To decide: the Visual C++ runtime on Windows (static `/MT` or the redistributable),
@@ -169,6 +169,10 @@ flowchart LR
      caches;
   3. check the services: Codecov and the shields.io badges need a token or stop showing, and CodeQL
      and SonarQube Cloud (#41) stop being free.
+- clang-tidy's results are cached with ctcache in `v0.8.0` (#66), on Linux only: it doesn't work
+  with MSVC, and clang-tidy keeps running on both systems. Cleaning Conan's cache before it is saved
+  was discarded: it only holds GoogleTest (6 MB on Linux, 16 MB on Windows), so it would save
+  seconds.
 
 ## Ideas
 

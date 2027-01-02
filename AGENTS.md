@@ -813,6 +813,23 @@ needs Doxygen: run it when the headers' comments change.
 - Security reports come through GitHub's private vulnerability reporting (`SECURITY.md`), never as
   public issues.
 
+### Independent review
+
+- **Before opening any pull request, docs-only ones too,** a reviewer that didn't write the change
+  reviews its diff (`git diff develop...HEAD`): an agent started without the author's context,
+  given the diff, the issue and this file. A human contributor asks another person.
+- It checks:
+  - the dependency rule between the layers, and the rules of this file that no tool checks;
+  - the tests (see "Testing"), real bugs and edge cases;
+  - both systems, and CMake and `CoffeeShop.vcxproj` still aligned;
+  - the CI and the workflows: permissions, pinned actions, caches;
+  - the docs against the code and against each other: versions, figures, file names, commands and
+    links.
+- Each finding has a severity: must-fix, should-fix or nit. The author checks each one against the
+  code, then fixes it or says why not: a finding isn't applied blindly, as with the tools.
+- The pull request's description has a "Review" section, a table `# | Finding | Done`. A later
+  change of scope gets another review, added to that section. The owner's review comes after.
+
 ### Planning
 
 Each piece of information lives in one place:
@@ -845,7 +862,18 @@ Each piece of information lives in one place:
   behavior, the build or the tools adds a line under `## [Unreleased]`, in `Added`, `Changed`,
   `Removed` or `Fixed`.
 - The owner decides when there is a release. Suggest one when a milestone is done.
-- Releasing `X.Y.Z`:
+- **Code review of a version.** Reviews per pull request see one change at a time; before each
+  release, a review of the whole version finds what they miss:
+  - When a milestone is planned, it gets an issue "Code review of vX.Y.0", blocked by the
+    milestone's other issues ("blocked by" relation, see "Planning").
+  - When they are done, a reviewer that didn't write the code reviews `git diff <previous
+    tag>..develop`, as in "Independent review": drift from the rules, duplication or inconsistency
+    between pull requests, and docs that no longer match the code or each other.
+  - The summary goes in the issue: each finding with its severity (high, medium, low), area, file
+    and what was done. Small fixes go in the review's pull request, in that version; the others
+    become issues of the next milestone, under `### Fixed` in `CHANGELOG.md`. A patch version of a
+    released version only for a serious finding, by the owner's decision.
+- Releasing `X.Y.Z`, once its code review issue is closed:
   1. On a `release/vX.Y.Z` branch from `develop`: set `project(VERSION X.Y.Z)`, and in
      `CHANGELOG.md` rename `[Unreleased]` to `[X.Y.Z] - <date>`, add an empty `[Unreleased]` above
      it and update the compare links at the end. PR to `develop`.
