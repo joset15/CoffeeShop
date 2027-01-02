@@ -185,6 +185,12 @@ Not planned yet. An idea gets an issue and a milestone when it is scheduled.
   raise OpenSSF Scorecard's Pinned-Dependencies (7/10 today, see `docs/analysis/quality-tools.md`).
   Hashes also pin a source package such as Conan 1, which would still be built from source
   (SonarQube Cloud's `S8541`, accepted until the migration to Conan 2).
+- Try AST Metrics once, locally, when there is more code (after `v0.10.0`): it measures coupling,
+  cohesion (LCOM4) and the maintainability index, which no tool here does. Its complexity,
+  parameter and dependency rules repeat clang-tidy and the architecture tests, and it reads C++
+  without the preprocessor. Run it on the project and on deliberate defects (a class with many
+  dependencies, a cycle between layers), and record the result in `docs/analysis/quality-tools.md`.
+  Not in the CI for now: its action needs write access to pull requests and has one maintainer.
 - Migrate to Conan 2, which also allows GoogleTest 1.16 or later, and is published as a wheel: the
   CI could then install every tool with `--only-binary :all:` (SonarQube Cloud's `S8541`, accepted
   for Conan 1), and generate the SBOM in CycloneDX by itself (`conan.tools.sbom`, see
